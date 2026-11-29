@@ -1,5 +1,6 @@
 // 2인 대전에서 Claude 가 한쪽 진영을 둘 때 쓰는 도우미 (게임에는 연결하지 않음. 필요할 때만 페이지에 넣음).
 // 넣기: const s = document.createElement('script'); s.src = 'tools/claude-play.js'; document.head.appendChild(s);
+// 직접 배치: CP.ready() → CP.deploy() · CP.place('IN','12,4') · CP.replace('12,4','12,5') · CP.deployReset() → CP.deployDone()
 // 안개: 게임 상태를 읽지 않고 화면(DOM)에 그려진 것만 읽고, 사람과 같은 클릭만 함. 내 진영 가림막을 CP.ready() 로 넘긴 뒤에만 동작.
 // 사용: CP.init('ru') → CP.ready() → CP.view() · CP.sel('0,4') · CP.move('0,4','2,4') · CP.attack('2,4','5,4') · CP.scout('0,11','6,8') · CP.wait('0,4') → CP.end()
 (() => {
@@ -59,20 +60,98 @@
     return fresh;
   }
 
+  /** 칸 목록을 '행:열범위' 로 줄여 씀 */
+  function byRow(list) {
+    const rows = {};
+    for (const p of list) { const [r, c] = p.split(',').map(Number); (rows[r] = rows[r] || []).push(c); }
+    const ranges = (cs) => cs.reduce((a, c) => { const l = a[a.length - 1]; if (l && c === l[1] + 1) l[1] = c; else a.push([c, c]); return a; }, []).map(([a, b]) => (a === b ? `${a}` : `${a}-${b}`)).join(',');
+    return Object.entries(rows).map(([r, cs]) => `${r}:${ranges(cs)}`).join(' ');
+  }
+
   const overlayText = () => (q('#overlay').classList.contains('show') ? clean(q('#modal').innerText) : '');
+
+  /* ---------- 시작 전 직접 배치 (내 가림막을 ready() 로 넘긴 뒤. 배치 화면에는 내 유닛만 그려짐) ---------- */
+  const deploying = () => !!q('#tray') && !q('#tray').hidden;
+  function guardDeploy() {
+    guard();
+    if (!deploying()) throw new Error('not on the deploy screen');
+  }
+  const trayItem = (type) => q(`#tray .tray-item[data-type="${type}"]`);
+  const typeOf = (code) => {
+    const type = Object.keys(CODE).find((k) => CODE[k] === String(code).toUpperCase() || k === code);
+    if (!type || !trayItem(type)) throw new Error('no such unit type in the tray: ' + code);
+    return type;
+  };
+  /** 선택 풀기: 눌린 트레이 항목은 다시 눌러 해제, 그 밖의 선택은 유닛도 대상도 아닌 칸을 눌러 해제 */
+  function clearPick() {
+    const on = q('#tray .tray-item[aria-pressed="true"]');
+    if (on) on.click();
+    const empty = cells().find((el) => !el.querySelector('.dyn .unit') && !el.classList.contains('can-move'));
+    if (empty) click(empty);
+  }
+  function pickTray(type) {
+    clearPick();
+    const b = trayItem(type);
+    if (b.disabled) throw new Error('all placed already: ' + type);
+    b.click();
+  }
+  function deployView() {
+    guardDeploy();
+    clearPick();
+    const left = [...document.querySelectorAll('#tray .tray-item')].map((b) => ({ type: b.dataset.type, count: clean(b.querySelector('.ct').textContent), done: b.disabled }));
+    const lines = left.map((x) => {
+      if (x.done) return `${CODE[x.type]} ${x.count} (all placed)`;
+      pickTray(x.type);
+      const free = byRow(marked('can-move'));
+      clearPick();
+      return `${CODE[x.type]} ${x.count} can go r:cols  ${free || '-'}`;
+    });
+    return [
+      ['#hud-turn', '#hud-objs', '#hud-goal'].map(textOf).filter(Boolean).join(' | '),
+      'placed: ' + (unitsOnBoard().map(unitLine).join(' ; ') || '-'),
+      ...lines,
+    ].join('\n');
+  }
+  /** 트레이의 유닛 하나를 놓음 */
+  function place(code, at) {
+    guardDeploy();
+    pickTray(typeOf(code));
+    if (!cellAt(at).classList.contains('can-move')) { clearPick(); throw new Error(`cannot place ${code} at ${at}`); }
+    click(cellAt(at));
+    clearPick();   // 게임이 같은 병종의 다음 유닛을 이어서 고르므로 풀어 둠
+    return 'placed: ' + unitsOnBoard().map(unitLine).join(' ; ');
+  }
+  /** 이미 놓은 유닛 옮기기 (놓은 유닛이 있는 칸이면 자리 바꾸기) */
+  function replace(from, to) {
+    guardDeploy();
+    clearPick();
+    if (!unitsOnBoard().some((u) => u.at === from && u.mine)) throw new Error('no unit of mine at ' + from);
+    click(cellAt(from));
+    if (!cellAt(to).classList.contains('can-move')) { clearPick(); throw new Error(`cannot move ${from} -> ${to} in deployment`); }
+    click(cellAt(to));
+    clearPick();
+    return 'placed: ' + unitsOnBoard().map(unitLine).join(' ; ');
+  }
+  function deployReset() { guardDeploy(); press('#btn-deploy-reset'); return deployView(); }
+  /** 배치 완료. 이후에는 다음 내 가림막까지 아무것도 읽지 않음 */
+  async function deployDone() {
+    guardDeploy();
+    press('#btn-end-turn');   // 모두 놓기 전에는 눌리지 않는 버튼
+    myTurn = false;
+    await pause(1200);
+    return curtain() ? 'deployment done. next: ' + clean(q('.curtain-who').innerText) : 'deployment done, no curtain seen';
+  }
 
   function view() {
     guard();
+    if (deploying()) return deployView();
     const us = unitsOnBoard();
     const clear = cells().map((el, i) => (el.classList.contains('fog') ? null : i)).filter((i) => i !== null);
-    const rows = {};
-    for (const i of clear) { const [r, c] = rc(i).split(',').map(Number); (rows[r] = rows[r] || []).push(c); }
-    const ranges = (cs) => cs.reduce((a, c) => { const l = a[a.length - 1]; if (l && c === l[1] + 1) l[1] = c; else a.push([c, c]); return a; }, []).map(([a, b]) => (a === b ? `${a}` : `${a}-${b}`)).join(',');
     return [
       ['#hud-round', '#hud-turn', '#hud-act', '#hud-objs', '#hud-goal', '#hud-units'].map(textOf).filter(Boolean).join(' | '),
       'mine: ' + us.filter((u) => u.mine).map(unitLine).join(' ; '),
       'enemy seen: ' + (us.filter((u) => !u.mine).map(unitLine).join(' ; ') || '-'),
-      'visible r:cols  ' + Object.entries(rows).map(([r, cs]) => `${r}:${ranges(cs)}`).join(' '),
+      'visible r:cols  ' + byRow(clear.map(rc)),
       ...(overlayText() ? ['window: ' + overlayText()] : []),
       ...newLog().map((l) => 'log: ' + l),
     ].join('\n');
@@ -93,7 +172,7 @@
       await pause(150);
       const s = sig();
       if (s !== last) { last = s; since = Date.now(); continue; }
-      const ready = q('#overlay').classList.contains('show') || (q('#btn-end-turn') && !q('#btn-end-turn').disabled);
+      const ready = q('#overlay').classList.contains('show') || deploying() || (q('#btn-end-turn') && !q('#btn-end-turn').disabled);
       if (ready && Date.now() - since >= 900) return;
     }
   }
@@ -222,5 +301,6 @@
       return `CP ready for ${myName()} (${side})`;
     },
     ready, view, map, sel, move, attack, scout, wait, end,
+    deploy: deployView, place, replace, deployReset, deployDone,
   };
 })();
