@@ -2917,7 +2917,7 @@ test('[정찰] 통신이 지점을 고르면 3x3 칸이 시야로 취급되고, 
   assert.equal(u.acted, true); assert.equal(E.canUnitScout(st, u), false, '정찰하면 행동이 끝남');
   assert.throws(() => E.scoutArea(st, 'S1', { r, c: c + 5 }));
 });
-test('[정찰] 거리 제한, 이동 뒤 정찰, 자기 턴이 끝나면 사라짐, 행동 제한 1회 소모', () => {
+test('[정찰] 거리 제한, 이동하면 정찰 불가, 자기 턴이 끝나면 사라짐, 행동 제한 1회 소모', () => {
   const { r, c } = plainRun();
   const st = diceBoard([['S1', 0, 'signal', r, c], ['S2', 0, 'infantry', r, c + 1], ['N1', 1, 'infantry', r, c + 6]]);
   const R = C().SCOUT.range;
@@ -2925,11 +2925,16 @@ test('[정찰] 거리 제한, 이동 뒤 정찰, 자기 턴이 끝나면 사라�
   assert.throws(() => E.scoutArea(st, 'S2', { r, c: c + 1 }), /./, '통신이 아닌 유닛은 못 함');
   assert.equal(E.getScoutTargets(st, 'S1').every((p) => Math.abs(p.r - r) + Math.abs(p.c - c) <= R), true);
   assert.equal(E.getScoutTargets(st, 'S2').length, 0);
-  const dest = E.getReachableTiles(st, 'S1')[0];
-  if (dest) { E.moveUnit(st, 'S1', dest); assert.ok(E.canUnitScout(st, unitOf(st, 'S1')), '이동 뒤에도 정찰 가능'); }
-  const used = st.act ? st.act.used : null;
+  const moved = JSON.parse(JSON.stringify(st));
+  const dest = E.getReachableTiles(moved, 'S1')[0];
+  assert.ok(dest, '이동할 칸이 있어야 함');
+  E.moveUnit(moved, 'S1', dest);
+  assert.equal(E.canUnitScout(moved, unitOf(moved, 'S1')), false, '이동한 뒤에는 정찰 불가');
+  assert.equal(E.getScoutTargets(moved, 'S1').length, 0);
+  assert.throws(() => E.scoutArea(moved, 'S1', { r, c: c + 3 }));
   E.scoutArea(st, 'S1', { r, c: c + 3 });
-  if (st.act) assert.equal(st.act.used, used === null ? 1 : used, '이동으로 이미 행동을 시작했다면 추가로 쓰지 않음');
+  assert.equal(E.getReachableTiles(st, 'S1').length, 0, '정찰한 뒤에는 이동 불가');
+  if (st.act) assert.equal(st.act.used, 1, '정찰은 행동 1회');
   assert.ok(st.scout && st.scout.side === C().ROUND_ORDER[0]);
   E.endTurn(st);
   assert.equal(st.scout, undefined, '턴이 끝나면 사라짐');

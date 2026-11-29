@@ -1253,7 +1253,7 @@ function scoutTilesAround(center, radius = GAME_CONFIG.SCOUT.radius) {
   return out;
 }
 function canUnitScout(state, u) {
-  if (!u || u.side !== state.turn || u.acted || state.winner) return false;
+  if (!u || u.side !== state.turn || u.moved || u.acted || state.winner) return false;   // 정찰은 공격 자리: 이동한 유닛은 못 함
   if (!unitType(u).canScout || activationBlocked(state, u) || u.suppressed > 0) return false;
   return true;
 }
