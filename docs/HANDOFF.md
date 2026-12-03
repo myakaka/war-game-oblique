@@ -3,7 +3,7 @@
 - 규칙·AI·시나리오·튜토리얼 불변. 좌표 계산은 js/view.js(VIEW.squash 0.6, ?squash=, ?debug=1), 그리기·입력은 ui.js, 가슴 높이는 fx.js(o.lift).
 - 확인: test 282 통과, squash=1 원본과 픽셀 동일(3화면), 390x844 클릭·이동·공격. 시드 비교·layout-check 는 안 돌림.
 - 알려진 것: 앞뒤로 붙은 유닛은 뒤 유닛의 위쪽 절반만 눌림. 실기기·튜토리얼 완주·착탄 연출·2인 대전 미확인.
-- 이 폴더의 git 원격은 원본과 같음: push 하지 말 것.
+- git 원격: github.com/myakaka/war-game-oblique (원본 war-game 과 분리). Pages: https://myakaka.github.io/war-game-oblique/
 
 ---
 # 전체 정리 (2026-12-03, 큰 변경 전 기록) — 규칙 v22, 복원 태그 `stable-before-big-change`
