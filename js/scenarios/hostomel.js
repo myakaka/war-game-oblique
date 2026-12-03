@@ -3,17 +3,18 @@
    시나리오: 호스토멜 공항 전투 (2022)
    실제 전투에서 구도만 가져온 추상화 시나리오 (부대명·인물·피해 수치 없음).
    ===================================================================== */
-// 엄폐물 칸의 종류·방향 (규칙과 그림이 같이 읽음). 방어군이 지키는 활주로 서쪽·주변 9칸, 정면형은 동쪽(90)을 향함 (공격군 강습이 동쪽에서 내림)
+// 엄폐물 칸의 종류·방향 (규칙과 그림이 같이 읽음). 칸마다 두는 이유를 적음. 정면형은 착륙 방향(서 270 · 동 90)이나 북쪽(0)을 향함
 const HOSTOMEL_COVER_CELLS = {
-  '2,6': { skin: 'crater', rotation: 0 },
-  '3,4': { skin: 'sandbag', rotation: 90 },
-  '4,6': { skin: 'wall', rotation: 90 },
-  '6,4': { skin: 'rock', rotation: 90 },
-  '6,6': { skin: 'wreck', rotation: 90 },
-  '8,6': { skin: 'rubble', rotation: 0 },
-  '11,4': { skin: 'sandbag', rotation: 90 },
-  '13,4': { skin: 'bush', rotation: 0 },
-  '13,6': { skin: 'crater', rotation: 0 },
+  '2,7': { skin: 'sandbag', rotation: 0 },   // 북쪽 숲길로 내려오는 전차·보병을 막는 자리 (북단 거점 옆)
+  '3,5': { skin: 'sandbag', rotation: 270 },   // 북단 거점의 서쪽 착륙 대비
+  '4,10': { skin: 'wall', rotation: 90 },   // 북단 거점의 동쪽 착륙 대비
+  '5,4': { skin: 'rock', rotation: 270 },   // 북단·중앙 사이 서쪽 전초
+  '5,7': { skin: 'wreck', rotation: 90 },   // 유도로의 버려진 차: 동쪽 전초
+  '7,4': { skin: 'rubble', rotation: 0 },   // 중앙 거점 서쪽 (서쪽 마을과 활주로 사이)
+  '8,11': { skin: 'bush', rotation: 0 },   // 동쪽 착륙 부대의 접근로
+  '9,13': { skin: 'crater', rotation: 0 },   // 부속 단지 앞: 공격군 중간 자리
+  '11,10': { skin: 'sandbag', rotation: 90 },   // 계류장 동쪽 방어 (격납고 옆)
+  '13,4': { skin: 'bush', rotation: 0 },   // 남서쪽에서 계류장으로 돌아가는 길
 };
 SCENARIOS.push({
   id: 'hostomel',
@@ -22,23 +23,26 @@ SCENARIOS.push({
   bgm: null,                 // 이 시나리오의 음악 (화면 전용). 예: 'sound/bgm_hostomel' — 확장자 없이 적으면 .m4a → .mp3 → .wav 순으로 찾음. null 이면 음악 없음
   bgmLoopTrim: [0, 0],       // 반복할 때 건너뛸 앞·뒤 빈 구간 (초)
   scaleMeters: 275,
+  // 지형을 두는 이유: 북쪽 숲 두 줄 = 지상 부대가 숨어 들어오는 숲길 (9열) · 서쪽 마을 = 서쪽 착륙을 막는 거점 · 북동 건물 = 중앙 거점의 동쪽 방패 ·
+  // 격납고 (9~10행) = 계류장의 동쪽 방패 · 부속 단지 = 동쪽 착륙 부대의 발판 · 나무줄 (5·10·11행) = 착륙 지점에서 숨어 다가가는 길 ·
+  // 남쪽 숲 = 방어 증원이 들어오는 가림 · 남서쪽 강 = 서쪽 착륙 부대가 남쪽으로 돌아가는 폭을 좁힘
   map: [
-    'ffffffff.ffffw~f',
-    'ffffffff.ffffw~f',
-    'fff...e..ffffw~f',
-    'fff.e....ffffw~f',
-    'ff....e...fffw~f',
-    'ff........fffw~f',
-    '..##e.e#.....w~.',
-    '..##...#.....w~.',
-    '..##..e......w~.',
-    '.......##....w~.',
-    '.........####.~.',
-    '....e....####...',
-    '.........####.~.',
-    '....e.e..ffff.~.',
-    '.........ffff.~.',
-    '.........ffff.~.',
+    '.......ff.ff....',
+    '.......ff.ff....',
+    '.......e........',
+    '.....e..........',
+    '..........e.....',
+    'ff..e..e....ffff',
+    '........##......',
+    '....e...........',
+    '..##.......e....',
+    '..##.....##.#e..',
+    'ff.......##.##..',
+    '~.ff......e.....',
+    '~~.........#.##.',
+    '.~~.e......#.#..',
+    '..~~......ff....',
+    '...~~ff...ff....',
   ],
   sides: {
     def: { role: 'def', nameKey: 'side.def', color: '#1e88e5' },
@@ -49,30 +53,30 @@ SCENARIOS.push({
   rounds: 12,                          // 1라운드 ≈ 3시간
   hq: { def: null, att: null },
   objectives: [
-    { id: 'RN', nameKey: 'obj.RN', shortNameKey: 'obj.RN.short', pos: [3, 5], startOwner: 'def' },
-    { id: 'RC', nameKey: 'obj.RC', shortNameKey: 'obj.RC.short', pos: [7, 5], startOwner: 'def' },
-    { id: 'RS', nameKey: 'obj.RS', shortNameKey: 'obj.RS.short', pos: [12, 5], startOwner: 'def' },
+    { id: 'RN', nameKey: 'obj.RN', shortNameKey: 'obj.RN.short', pos: [3, 6], startOwner: 'def' },
+    { id: 'RC', nameKey: 'obj.RC', shortNameKey: 'obj.RC.short', pos: [7, 6], startOwner: 'def' },
+    { id: 'RS', nameKey: 'obj.RS', shortNameKey: 'obj.RS.short', pos: [11, 7], startOwner: 'def' },
   ],
   deployments: [
     // 방어군 시작 배치 (기본 배치 · 공격 AI 의 추정 위치)
-    { round: 0, side: 'def', type: 'infantry', pos: [3, 5] }, { round: 0, side: 'def', type: 'infantry', pos: [7, 5] },
-    { round: 0, side: 'def', type: 'infantry', pos: [12, 5] }, { round: 0, side: 'def', type: 'infantry', pos: [9, 7] },
+    { round: 0, side: 'def', type: 'infantry', pos: [3, 6] }, { round: 0, side: 'def', type: 'infantry', pos: [7, 6] },
+    { round: 0, side: 'def', type: 'infantry', pos: [11, 7] }, { round: 0, side: 'def', type: 'infantry', pos: [9, 8] },
     { round: 0, side: 'def', type: 'antitank', pos: [8, 4] },
-    { round: 0, side: 'def', type: 'artillery', pos: [10, 3] },
+    { round: 0, side: 'def', type: 'artillery', pos: [10, 4] },
     { round: 0, side: 'def', type: 'signal', pos: [9, 5] },
-    // 공격군 공중 강습 투입 (1라운드)
-    { round: 1, side: 'att', type: 'infantry', count: 5, cells: [[3, 7], [4, 7], [7, 8], [11, 6], [12, 6]] },
-    { round: 1, side: 'att', type: 'recon', pos: [8, 8] },
-    { round: 1, side: 'att', type: 'mortar', count: 2, cells: [[3, 9], [7, 10], [5, 10]] },   // 박격포: 보병 뒤(동쪽). 세 번째 칸은 진단용 3기 배치 때만 사용
+    // 공격군 공중 강습 투입 (1라운드): 활주로 양옆의 먼 곳 (거점까지 6칸 이상). 앞 2칸 서쪽, 뒤 3칸 동쪽
+    { round: 1, side: 'att', type: 'infantry', count: 5, cells: [[4, 1], [11, 1], [3, 12], [7, 12], [12, 12]] },
+    { round: 1, side: 'att', type: 'recon', pos: [8, 14] },
+    { round: 1, side: 'att', type: 'mortar', count: 2, cells: [[6, 0], [6, 14], [11, 14]] },   // 박격포: 서쪽 1·동쪽 1. 세 번째 칸은 진단용 3기 배치 때만 사용
     // 방어군 증원 (남쪽 가장자리)
-    { round: 3, side: 'def', type: 'infantry', count: 3, cells: [[15, 4], [15, 5], [15, 6]] },
-    { round: 3, side: 'def', type: 'antitank', pos: [15, 7] },
-    { round: 5, side: 'def', type: 'infantry', count: 2, cells: [[14, 4], [14, 5]] },
-    { round: 5, side: 'def', type: 'artillery', pos: [14, 6] },
+    { round: 3, side: 'def', type: 'infantry', count: 3, cells: [[15, 7], [15, 8], [15, 9]] },
+    { round: 3, side: 'def', type: 'antitank', pos: [14, 8] },
+    { round: 5, side: 'def', type: 'infantry', count: 2, cells: [[14, 6], [14, 7]] },
+    { round: 5, side: 'def', type: 'artillery', pos: [14, 9] },
     // 공격군 지상 부대 (북쪽 숲길)
-    { round: 8, side: 'att', type: 'armor', count: 2, cells: [[0, 8], [1, 8]] },
-    { round: 8, side: 'att', type: 'infantry', count: 3, cells: [[2, 8], [3, 8], [4, 8]] },
-    { round: 8, side: 'att', type: 'artillery', pos: [5, 8] },
+    { round: 8, side: 'att', type: 'armor', count: 2, cells: [[0, 9], [1, 9]] },
+    { round: 8, side: 'att', type: 'infantry', count: 3, cells: [[2, 8], [3, 9], [4, 9]] },
+    { round: 8, side: 'att', type: 'artillery', pos: [5, 9] },
   ],
   // 엄폐물 (대칭 전장과 같은 규칙): 방향성 엄폐 + 은폐 + 박격포·야포 지형 무시 + 제압 즉사. 엄폐물 칸 'e' 에는 전차·야포가 못 들어감 (TERRAIN_TYPES)
   concealment: { reconRadius: 2, otherRadius: 1 },
@@ -108,7 +112,7 @@ SCENARIOS.push({
     def: [{ type: 'surviveRounds', rounds: 12 }, { type: 'annihilation' }],
   },
   terrainNames: { paddy: 'terrain.marsh' },
-  overlays: [{ kind: 'runway', col: 5, rows: [2, 13] }],
+  overlays: [{ kind: 'runway', col: 6, rows: [2, 13] }],
   // 그림 세트 (PC 리치 테마 전용 장식 정보: 규칙 로직은 읽지 않음). 지형 키는 TERRAIN_TYPES 의 key
   art: {
     cover: {
@@ -131,10 +135,23 @@ SCENARIOS.push({
       weights: { scorch: 0.5, crater: 0.6, tracks: 1, debris: 1.2 }, alphas: { scorch: 0.5, crater: 0.6 }, soften: { scorch: 0.06, crater: 0.04 },
     },
     weather: { birds: [{ row: 3.8, n: 3, dir: 1, ms: 75000, delay: -52000 }, { row: 10.6, n: 2, dir: -1, ms: 110000, delay: -30000 }], clouds: 3, cloudMs: 90000, fog: [{ row: 2.6, w: 0.75, ms: 52000 }, { row: 7.7, w: 0.9, ms: 64000 }, { row: 12.2, w: 0.8, ms: 58000 }] },
+    // 공항 바닥 그림 (좌표는 칸 단위 [x, y]). 장식만: 이동·지형·시야와 무관. river 는 강 칸을 이 곡선으로 대신 그림
+    airfield: {
+      taxiway: 7.6, links: [2.5, 6.8, 9.5, 12.5],
+      apron: { x: 7, y: 9, w: 1.95, h: 3.8, marks: [9.6, 10.6, 12.3] },
+      roads: [
+        { w: 0.22, pts: [[4.6, 2.2], [4.2, 4.5], [3.4, 6.5], [4.3, 8.8], [4.1, 11], [4.8, 13.8]] },
+        { w: 0.22, pts: [[0, 6.6], [1.8, 6.9], [3.4, 6.5]] },
+        { w: 0.3, pts: [[10.8, 11.5], [12.5, 11.55], [16, 11.3]] },
+        { w: 0.22, pts: [[12.4, 8.6], [12.4, 11.5], [12.5, 14], [13, 16]] },
+        { w: 0.22, pts: [[11, 8.4], [11, 11.5]] },
+      ],
+      river: [[-0.3, 10.7], [0.7, 11.9], [1.4, 13], [2.7, 14], [3.8, 15.2], [4.8, 16.3]],
+    },
     smoke: [
       { at: [4, 3], dx: 0.5, dy: 0.5, n: 2, size: 0.7, ms: 7500, ember: [[0.45, 0.55]] },
-      { at: [9, 3], dx: 0.5, dy: 0.5, n: 2, size: 0.6, ms: 8200 },
-      { at: [13, 7], dx: 0.5, dy: 0.5, n: 2, size: 0.7, ms: 7000, ember: [[0.45, 0.55]] },
+      { at: [10, 10], dx: 0.5, dy: 0.5, n: 2, size: 0.6, ms: 8200 },
+      { at: [12, 13], dx: 0.5, dy: 0.5, n: 2, size: 0.7, ms: 7000, ember: [[0.45, 0.55]] },
     ],
     terrain: {
       plain: 'assets/terrain/plain.jpg', forest: 'assets/terrain/forest.jpg', river: 'assets/terrain/river.jpg',
@@ -145,7 +162,6 @@ SCENARIOS.push({
     unitSides: { att: { dir: 'ru', types: ['infantry', 'armor', 'antitank', 'artillery', 'mortar', 'recon', 'signal'], unitScale: { infantry: 1.15 } } },   // 러시아군 그림 세트 (assets/units/ru/)
     overlays: [
       { type: 'runway', src: 'assets/overlays/hostomel/runway-strip.jpg' },   // 위치는 위 overlays 의 runway 표식
-      { type: 'patch', src: 'assets/overlays/hostomel/airfield-patch.jpg', rows: [6, 8], cols: [2, 3], pad: 0.1 },
     ],
   },
   arrivalRadius: 3,

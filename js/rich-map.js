@@ -314,6 +314,90 @@ const RICH_MAP = (() => {
     ctx.save(); ctx.globalAlpha = 0.95; ctx.drawImage(layer, 0, 0); ctx.restore();
   }
 
+  /** 공항 포장: 콘크리트 활주로 + 나란한 유도로 + 연결로. 장식만 (칸 지형·규칙과 무관), 시드 고정 */
+  function drawAirfield(ctx, af, runways, cellPx, rnd) {
+    const P = cellPx;
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const curve = (pts, w, color) => {   // 칸 좌표 점들을 부드럽게 잇는 줄
+      ctx.beginPath(); ctx.moveTo(pts[0][0] * P, pts[0][1] * P);
+      for (let i = 1; i < pts.length - 1; i++) ctx.quadraticCurveTo(pts[i][0] * P, pts[i][1] * P, (pts[i][0] + pts[i + 1][0]) / 2 * P, (pts[i][1] + pts[i + 1][1]) / 2 * P);
+      const e = pts[pts.length - 1];
+      ctx.lineTo(e[0] * P, e[1] * P);
+      ctx.strokeStyle = color; ctx.lineWidth = w * P; ctx.stroke();
+    };
+    for (const road of af.roads || []) { curve(road.pts, road.w + 0.12, 'rgba(120,100,64,0.35)'); curve(road.pts, road.w, '#9a8660'); }
+    if (af.river) {
+      curve(af.river, 1.45, 'rgba(52,66,36,0.55)'); curve(af.river, 1.1, 'rgba(110,104,72,0.9)');
+      curve(af.river, 0.85, '#3f5f58'); curve(af.river, 0.45, '#4b6f69');
+    }
+    ctx.lineCap = 'butt';
+    for (const rw of runways) {
+      const cx = (rw.col + 0.5) * P, tx = af.taxiway * P;
+      const y0 = (rw.rows[0] - 0.15) * P, y1 = (rw.rows[1] + 1.15) * P;
+      const W = 0.86 * P, TW = 0.36 * P, side = Math.sign(tx - cx);
+      // 활주로 둘레의 깎은 풀밭 띠
+      ctx.fillStyle = 'rgba(150,134,92,0.30)';
+      ctx.fillRect(cx - 0.8 * P, y0 - 0.1 * P, 1.6 * P, y1 - y0 + 0.2 * P);
+      // 유도로·연결로
+      const taxi = () => {
+        ctx.beginPath();
+        ctx.moveTo(tx, af.links[0] * P); ctx.lineTo(tx, af.links[af.links.length - 1] * P);
+        for (const row of af.links) { ctx.moveTo(cx + side * W / 2, row * P); ctx.lineTo(tx, row * P); }
+        ctx.stroke();
+      };
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.strokeStyle = 'rgba(96,88,66,0.55)'; ctx.lineWidth = TW + 0.1 * P; taxi();
+      ctx.strokeStyle = '#a9a48f'; ctx.lineWidth = TW; taxi();
+      ctx.strokeStyle = 'rgba(214,180,70,0.55)'; ctx.lineWidth = Math.max(1, 0.025 * P); taxi();   // 노란 유도선
+      // 활주로 본체
+      ctx.fillStyle = 'rgba(96,88,66,0.6)';
+      ctx.fillRect(cx - W / 2 - 0.05 * P, y0 - 0.05 * P, W + 0.1 * P, y1 - y0 + 0.1 * P);
+      ctx.fillStyle = '#b3ae9b';
+      ctx.fillRect(cx - W / 2, y0, W, y1 - y0);
+      // 콘크리트 판 이음새·판마다 다른 밝기
+      for (let y = y0; y < y1 - 1; y += 0.5 * P) {
+        const h = Math.min(0.5 * P, y1 - y);
+        for (let k = 0; k < 2; k++) {
+          const v = rnd() - 0.5;
+          ctx.fillStyle = v > 0 ? `rgba(255,250,230,${v * 0.18})` : `rgba(60,52,38,${-v * 0.2})`;
+          ctx.fillRect(cx - W / 2 + k * W / 2, y, W / 2, h);
+        }
+        ctx.fillStyle = 'rgba(70,64,50,0.28)';
+        ctx.fillRect(cx - W / 2, y, W, Math.max(1, 0.012 * P));
+      }
+      // 타이어 자국 (양 끝 착지 구역)
+      ctx.fillStyle = 'rgba(40,36,30,0.10)';
+      for (const [from, dir] of [[y0 + 0.9 * P, 1], [y1 - 0.9 * P, -1]]) {
+        for (let i = 0; i < 26; i++) ctx.fillRect(cx + (rnd() - 0.5) * 0.34 * P, from + dir * rnd() * 2.2 * P, 0.03 * P, (0.2 + rnd() * 0.5) * P);
+      }
+      // 표지: 가장자리 선, 중앙 점선, 끝 줄무늬
+      ctx.fillStyle = 'rgba(240,238,226,0.85)';
+      const edge = Math.max(1, 0.025 * P);
+      for (const x of [cx - W / 2 + 0.05 * P, cx + W / 2 - 0.05 * P - edge]) ctx.fillRect(x, y0 + 0.05 * P, edge, y1 - y0 - 0.1 * P);
+      for (let y = y0 + 1.1 * P; y < y1 - 1.1 * P; y += 0.7 * P) ctx.fillRect(cx - 0.025 * P, y, 0.05 * P, 0.38 * P);
+      for (let k = -3; k <= 3; k++) {
+        if (!k) continue;
+        const x = cx + k * 0.1 * P - 0.03 * P;
+        ctx.fillRect(x, y0 + 0.12 * P, 0.06 * P, 0.55 * P);
+        ctx.fillRect(x, y1 - 0.67 * P, 0.06 * P, 0.55 * P);
+      }
+    }
+  }
+
+  /** 계류장: 콘크리트 바닥 + 판 이음새 + 주기선 */
+  function drawApron(ctx, a, P) {
+    ctx.fillStyle = 'rgba(96,88,66,0.6)';
+    ctx.fillRect((a.x - 0.05) * P, (a.y - 0.05) * P, (a.w + 0.1) * P, (a.h + 0.1) * P);
+    ctx.fillStyle = '#aaa590';
+    ctx.fillRect(a.x * P, a.y * P, a.w * P, a.h * P);
+    ctx.fillStyle = 'rgba(70,64,50,0.3)';
+    const joint = Math.max(1, 0.012 * P);
+    for (let y = a.y; y < a.y + a.h; y += 0.5) ctx.fillRect(a.x * P, y * P, a.w * P, joint);
+    for (let x = a.x + 0.5; x < a.x + a.w - 0.05; x += 0.5) ctx.fillRect(x * P, a.y * P, joint, a.h * P);
+    ctx.fillStyle = 'rgba(214,180,70,0.8)';
+    for (const y of a.marks || []) ctx.fillRect((a.x + 0.1) * P, y * P, (a.w - 0.45) * P, Math.max(1, 0.03 * P));
+  }
+
   function paint(canvas, o) {
     const { n, size: S } = o;
     canvas.width = S; canvas.height = S;
@@ -321,7 +405,8 @@ const RICH_MAP = (() => {
     ctx.imageSmoothingQuality = 'high';
     const R = K.maskRes, W = n * R, cellPx = S / n, unit = S / W;
     const rnd = prng(o.seed || 1);
-    const key = (r, c) => o.keyAt(r, c);
+    const af = o.art.airfield;
+    const key = (r, c) => { const k = o.keyAt(r, c); return k === 'river' && af && af.river ? 'plain' : k; };   // 곡선 강이 있으면 네모난 강 칸은 그리지 않음
     const tex = (k) => o.img.terrain[k] || o.img.terrain.plain;
     const tileOf = (k) => (K.tile[k] || 8.7) * cellPx;
     const offOf = (k) => { const v = (o.art.terrainOffset || {})[k] || [0, 0]; return [v[0] * cellPx, v[1] * cellPx]; };
@@ -491,6 +576,11 @@ const RICH_MAP = (() => {
       }
     }
 
+    if (af) {
+      drawAirfield(ctx, af, o.runways || [], cellPx, prng((o.seed || 1) + 29));
+      if (af.apron) drawApron(ctx, af.apron, cellPx);
+    }
+
     // 6c. 참호·엄폐물 그림 (art.trench / art.cover 가 있는 시나리오만). 규칙과 무관한 바탕 그림. 그림이 없으면 건너뜀 → 기호 표시가 남음
     const used = { trench: false, cover: false, wire: false };
     const VIS = o.art.visual || {};
@@ -606,8 +696,8 @@ const RICH_MAP = (() => {
     }
     o.used = used;
 
-    // 7. 활주로 (규칙상 표식일 뿐: 이동·지형·시야와 무관)
-    if (o.img.runway) {
+    // 7. 활주로 (규칙상 표식일 뿐: 이동·지형·시야와 무관). 공항 포장(art.airfield)이 있으면 6c 앞에서 이미 그림
+    if (o.img.runway && !af) {
       const im = o.img.runway, RW = K.runway;
       for (const rw of o.runways || []) {
         const x0 = (rw.col + RW.inset) * cellPx, w = (1 - 2 * RW.inset) * cellPx;

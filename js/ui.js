@@ -652,7 +652,7 @@
       if (!ui.townImg) { ui.townImg = new Image(); ui.townImg.onload = () => paintRichBg(); ui.townImg.src = PROPS.townGround; }
       if (ui.townImg.complete && ui.townImg.naturalWidth) town = ui.townImg;
     }
-    const key = `${GAME_CONFIG.SCENARIO_ID}:${size}:${town ? 'dirt' : ''}`;
+    const key = `${GAME_CONFIG.SCENARIO_ID}:${size}:${town ? 'dirt' : ''}:${PROPS.on}`;
     if (key === rich.bgKey || size <= 0) return;
     rich.bgKey = key;
     const po = {

@@ -477,7 +477,7 @@ test('fires: 박격포는 이동 후 사격 가능, 한 칸만 고정 피해, �
   const T = C().UNIT_TYPES.mortar;
   const reach = E.getReachableTiles(st, m.id).find((p) => p.remaining >= E.attackCost('mortar'));
   E.moveUnit(st, m.id, reach);
-  const tgt = { r: m.r, c: m.c - 2 };
+  const tgt = { r: m.r, c: m.c >= 2 ? m.c - 2 : m.c + 2 };   // 지도 안쪽을 향함
   const e = put(st, { id: 'D92', side: other(side), type: 'armor', r: tgt.r, c: tgt.c });
   const nb = put(st, { id: 'D93', side: other(side), type: 'infantry', r: tgt.r + 1, c: tgt.c });
   put(st, { id: 'A92', side, type: 'recon', r: tgt.r, c: tgt.c + 1 });   // 관측
@@ -3263,7 +3263,7 @@ test('[대칭 전장 엄폐물] 점대칭 16칸, 전차·야포는 못 들어가
   for (const d of sc.deployments) assert.notEqual(sc.map[(d.pos || [])[0]]?.[(d.pos || [])[1]], 'e', '시작 배치가 엄폐물 위에 없음');
 });
 
-test('[호스토멜 엄폐물] 방어군 쪽 평지 9칸, 시작·낙하·증원 칸과 활주로 열은 피함, 큰 유닛은 못 들어감, 세 규칙 켜짐', () => {
+test('[호스토멜 엄폐물] 엄폐물 10칸, 시작·낙하·증원 칸과 활주로 열은 피함, 큰 유닛은 못 들어감, 세 규칙 켜짐', () => {
   E.loadScenario('hostomel');
   const sc = E.SCENARIOS.find((x) => x.id === 'hostomel'), n = sc.map.length, T = run('terrainAt');
   assert.ok(C().CONCEALMENT && C().DIRECTIONAL && C().SUPPRESS_KILL && C().MORTAR_IGNORES_TERRAIN, '은폐·방향성·제압 즉사·곡사 지형 무시 켜짐');
@@ -3275,11 +3275,11 @@ test('[호스토멜 엄폐물] 방어군 쪽 평지 9칸, 시작·낙하·증원
     cover++;
     assert.ok(sc.coverCells[`${r},${c}`], `종류 ${r},${c}`);
     assert.ok(!used.has(`${r},${c}`), `배치·증원·낙하 칸과 겹침 ${r},${c}`);
-    assert.notEqual(c, 5, '활주로 열은 피함');
+    assert.notEqual(c, sc.overlays[0].col, '활주로 열은 피함');
     for (const k of ['armor', 'artillery']) assert.ok((T(r, c).impassableFor || []).includes(k), `${k} 못 들어감`);
     assert.ok(!(T(r, c).impassableFor || []).includes('antitank'), '대전차병은 들어감');
   }
-  assert.equal(cover, 9);
+  assert.equal(cover, 10);
   assert.equal(sc.art.cover.cells, sc.coverCells);
 });
 
