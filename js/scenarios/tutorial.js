@@ -219,6 +219,7 @@ SCENARIOS.push({
   objectiveCheckAfter: null,
   activations: { def: 3, att: 3 },
   fires: TUTORIAL_FIRES,
+  suppressKill: true,   // 실제 전장과 같게: 제압 중 맞으면 격파
   victory: {
     ally: [{ type: 'annihilation' }, { type: 'roundLimitPoints' }],
     enemy: [{ type: 'annihilation' }, { type: 'roundLimitPoints' }],
@@ -280,6 +281,7 @@ SCENARIOS.push({
   objectiveCheckAfter: null,
   activations: { def: 3, att: 3 },
   fires: TUTORIAL_FIRES,
+  suppressKill: true,   // 실제 전장과 같게: 제압 중 맞으면 격파
   victory: {
     ally: [{ type: 'annihilation' }, { type: 'roundLimitPoints' }],
     enemy: [{ type: 'annihilation' }, { type: 'roundLimitPoints' }],
