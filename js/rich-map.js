@@ -286,6 +286,34 @@ const RICH_MAP = (() => {
    * 지도 바탕 전체를 canvas 에 그림.
    * o: { n, size(캔버스 px), keyAt(r,c)→지형 키, img: {terrain:{key:Image}, runway, patch}, art, runways:[{col, rows}], seed }
    */
+  /** 사선 뷰 마을 바닥: 네모난 도심 사진 대신 불규칙한 흙바닥 얼룩과 칸을 잇는 흙길 (장식만, 시드 고정) */
+  function drawDirtTown(ctx, img, isTown, n, S, cellPx, rnd) {
+    const mask = newCanvas(S, S), m = mask.getContext('2d'), j = (a) => (rnd() - 0.5) * a;
+    const soft = (px) => { if ('filter' in m) m.filter = `blur(${Math.max(0.5, px)}px)`; };
+    const blob = (x, y, rx, ry, al) => { m.fillStyle = `rgba(0,0,0,${al})`; m.beginPath(); m.ellipse(x, y, rx, ry, rnd() * Math.PI, 0, Math.PI * 2); m.fill(); };
+    const cells = [];
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (isTown(r, c)) cells.push([r, c]);
+    soft(cellPx * 0.14);
+    for (const [r, c] of cells) {
+      const x = (c + 0.5 + j(0.3)) * cellPx, y = (r + 0.5 + j(0.3)) * cellPx;
+      blob(x, y, cellPx * (0.5 + rnd() * 0.24), cellPx * (0.38 + rnd() * 0.24), 0.92);                 // 마당
+      for (let k = 0; k < 4; k++) blob(x + j(1.3) * cellPx, y + j(1.3) * cellPx, cellPx * (0.08 + rnd() * 0.2), cellPx * (0.06 + rnd() * 0.14), 0.35 + rnd() * 0.4);   // 가장자리 부스러기
+    }
+    soft(cellPx * 0.05);
+    m.lineCap = 'round'; m.strokeStyle = 'rgba(0,0,0,1)';
+    for (const [r, c] of cells) for (const [dr, dc] of [[0, 1], [1, 0], [0, 2]]) {   // 흙길
+      if (!(r + dr < n && c + dc < n && isTown(r + dr, c + dc)) || rnd() < (dc === 2 ? 0.7 : 0.35)) continue;
+      const x0 = (c + 0.5) * cellPx, y0 = (r + 0.85) * cellPx, x1 = x0 + dc * cellPx, y1 = y0 + dr * cellPx;
+      m.lineWidth = cellPx * (0.14 + rnd() * 0.1);
+      m.beginPath(); m.moveTo(x0, y0); m.quadraticCurveTo((x0 + x1) / 2 + j(0.5) * cellPx, (y0 + y1) / 2 + j(0.5) * cellPx, x1, y1); m.stroke();
+    }
+    const layer = tinted(mirrored(img, S, 3.2 * cellPx), 1, 1.38), g = layer.getContext('2d');
+    g.globalCompositeOperation = 'multiply'; g.fillStyle = 'rgb(230,186,134)'; g.fillRect(0, 0, S, S);   // 흙색
+    g.globalCompositeOperation = 'destination-in'; g.drawImage(mask, 0, 0);
+    g.globalCompositeOperation = 'source-over';
+    ctx.save(); ctx.globalAlpha = 0.95; ctx.drawImage(layer, 0, 0); ctx.restore();
+  }
+
   function paint(canvas, o) {
     const { n, size: S } = o;
     canvas.width = S; canvas.height = S;
@@ -411,10 +439,11 @@ const RICH_MAP = (() => {
     };
     let cityCells = 0;
     const city = cellMask(n, R, (r, c) => { const on = key(r, c) === 'city' && !inPatch(r, c); if (on) cityCells++; return on; });
-    if (cityCells) drawVillage(city, mirrored(tex('city'), S, tileOf('city'), offOf('city')), Math.round(cityCells * V.bushes.perCell));
+    if (o.town) drawDirtTown(ctx, o.town, (r, c) => key(r, c) === 'city' || inPatch(r, c), n, S, cellPx, prng((o.seed || 1) + 17));
+    else if (cityCells) drawVillage(city, mirrored(tex('city'), S, tileOf('city'), offOf('city')), Math.round(cityCells * V.bushes.perCell));
 
     // 6. 공항 건물 조각 (칸 영역보다 pad 만큼 크게)
-    for (const p of patches) {
+    for (const p of o.town ? [] : patches) {
       const im = o.img.patch;
       if (!im) continue;
       const pad = p.pad == null ? 0.1 : p.pad;

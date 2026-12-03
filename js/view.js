@@ -15,6 +15,22 @@ const VIEW = {
   if (v >= 0.4 && v <= 1) VIEW.squash = v;
 })();
 
+/* 사선 에셋 시험: 시나리오 → 지형 → 세워 그릴 그림. 화면 장식만, 끄기 ?props=0 */
+const PROPS = {
+  townGround: 'assets/terrain/ground_base.jpg',   // 마을 바닥 흙 질감
+  // 분대를 낱장 3명으로 세워 그림 (지도 사진풍 테마만). 키 = 시나리오 → '진영:병종'. 값 = [파일, 키(40 = 칸 너비), 발 x, 발 y], 뒤 → 앞 순서
+  squads: { hostomel: { 'def:infantry': [['infantry_a', 29, 21, 29], ['infantry_b', 23, 10, 37], ['infantry_c', 23.5, 30, 37]] } },
+  big: 1.3,     // 건물 그림 너비에 곱함 (한 칸 걸러 큰 건물)
+  small: 0.9,   // 사이 칸의 작은 집 (덤불과 함께)
+  jitter: [0.12, 0.1],   // 칸마다 어긋나는 폭: [좌우, 위아래] (칸 너비 비율)
+  startZoom: 1.8,   // 전투 시작 때 내 부대를 가운데 두고 확대 (1 = 전체 보기)
+  on: !(typeof location !== 'undefined' && /[?&]props=0(&|$)/.test(location.search)),
+  // [파일 이름, 칸 너비에 대한 그림 너비]. 칸 좌표로 골라 판마다 같은 모습
+  hostomel: { city: [['building_a', 0.95], ['building_b', 0.78], ['building_c', 1], ['building_d', 1], ['building_e', 0.95], ['building_f', 0.95]],
+    forest: [['tree_a', 0.28], ['tree_b', 0.36], ['tree_c', 0.62], ['tree_d', 0.4], ['tree_e', 0.42], ['tree_f', 0.32]] },
+  trees: [[0.04, 0.3], [0.52, 0.2], [0.28, 0]],   // 숲 한 칸의 나무 자리 [왼쪽, 바닥에서] (칸 너비 비율, 뒤 → 앞 순서)
+};
+
 const cellHeight = (cell, squash = VIEW.squash) => Math.round(cell * squash);
 /** 실제 압축 비율 (칸 높이를 정수 px 로 맞춘 뒤의 값) */
 const viewRatio = (cell) => (cell > 0 ? cellHeight(cell) / cell : VIEW.squash);

@@ -170,6 +170,11 @@ button.active, button[aria-pressed="true"], button[aria-selected="true"], button
 .cell .dyn { position: absolute; inset: 0; }
 /* 사선 뷰: 유닛 그림은 누르지 않은 정사각형(칸 너비)에 세우고 아래를 칸 바닥에 맞춤. squash=1 이면 칸과 같음 */
 .cell .stand { position: absolute; left: 0; right: 0; bottom: 0; height: var(--cell); pointer-events: none; }
+/* 사선 에셋: 안개·격자 위, 표식·유닛(7) 아래. 아래를 칸 바닥에 맞추고 앞 행이 뒤 행을 덮음 */
+.cell .prop { position: absolute; left: 0; bottom: 0; width: 100%; height: auto; z-index: 5; pointer-events: none; }
+.cell .prop-forest { filter: saturate(0.65) brightness(0.8); }   /* 나무: 바탕 사진 색에 맞춤 */
+.cell.fog .prop { filter: brightness(0.45) saturate(0.5); }
+.cell.can-move .prop, .cell.can-attack .prop, .cell.can-fire .prop, .cell:has(.unit) .prop { opacity: 0.45; }
 .col-labels { align-self: start; height: var(--lbl); }
 .view-debug { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 40; pointer-events: none; overflow: visible; }
 .cell.fog::after {

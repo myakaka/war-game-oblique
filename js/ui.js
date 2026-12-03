@@ -647,11 +647,16 @@
     if (!rich.on || !rich.canvas) return;
     const dpr = Math.max(1, Math.min(3, window.devicePixelRatio || 1));
     const size = Math.min(DESIGN.rich.maxBgPx, Math.round(N * (ui.cellSize || cellPx()) * dpr * (ui.zoom ? ui.zoom.z : 1)));
-    const key = `${GAME_CONFIG.SCENARIO_ID}:${size}`;
+    let town = null;   // 사선 뷰: 마을 바닥을 흙바닥으로 (js/rich-map.js drawDirtTown). 그림이 늦게 오면 다시 그림
+    if (PROPS.on && VIEW.squash < 1 && PROPS[GAME_CONFIG.SCENARIO_ID]) {
+      if (!ui.townImg) { ui.townImg = new Image(); ui.townImg.onload = () => paintRichBg(); ui.townImg.src = PROPS.townGround; }
+      if (ui.townImg.complete && ui.townImg.naturalWidth) town = ui.townImg;
+    }
+    const key = `${GAME_CONFIG.SCENARIO_ID}:${size}:${town ? 'dirt' : ''}`;
     if (key === rich.bgKey || size <= 0) return;
     rich.bgKey = key;
     const po = {
-      n: N, size, art: scenArt(), img: richImg(), keyAt: (r, c) => terrainAt(r, c).key,
+      town, n: N, size, art: scenArt(), img: richImg(), keyAt: (r, c) => terrainAt(r, c).key,
       runways: (GAME_CONFIG.OVERLAYS || []).filter((o) => o.kind === 'runway'),
       seed: [...GAME_CONFIG.SCENARIO_ID].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7),
     };
@@ -735,6 +740,9 @@
         sg += `<image href="${esc(s.img.src)}" x="${(cx - sw / 2).toFixed(2)}" y="${(cy - sh / 2).toFixed(2)}" width="${sw.toFixed(2)}" height="${sh.toFixed(2)}" preserveAspectRatio="none"${bd ? ` transform="rotate(${bd} ${cx.toFixed(2)} ${cy.toFixed(2)})"` : ''}/>`;
       });
       body += `<g data-sold="1" filter="url(#${opts.done ? 'rich-shadow-dim' : 'rich-shadow'})">${sg}</g>`;
+    } else if (PROPS.on && VIEW.squash < 1 && ((PROPS.squads[GAME_CONFIG.SCENARIO_ID] || {})[`${side}:${type}`])) {   // 사선 분대: 낱장을 발 위치에 맞춰 세움 (회전 없음)
+      const sg = PROPS.squads[GAME_CONFIG.SCENARIO_ID][`${side}:${type}`].map(([name, sh, x, y]) => `<image href="assets/oblique/${name}.png" x="${x - 20}" y="${(y - sh).toFixed(2)}" width="40" height="${sh}" preserveAspectRatio="xMidYMax meet"/>`).join('');
+      body += `<g filter="url(#${opts.done ? 'rich-shadow-dim' : 'rich-shadow'})">${sg}</g>`;
     } else body += `<g filter="url(#${opts.done ? 'rich-shadow-dim' : 'rich-shadow'})"><image href="${esc(im.src)}" x="${(20 - w / 2).toFixed(2)}" y="${(20 - h / 2).toFixed(2)}" width="${w.toFixed(2)}" height="${h.toFixed(2)}" preserveAspectRatio="none"${rot}/></g>`;
     const B = RU.badge, txt = t('unit.' + type + '.badge');
     const bh = B.h * CS, bw = Math.max(bh, (B.charW * [...txt].length + 2 * B.pad) * CS);
@@ -991,6 +999,37 @@
       el.className = 'cell';
       el.innerHTML = terrainSvg(terrainAt(r, c).key, r, c, 'ter ter-' + terrainAt(r, c).key, true) + '<div class="dyn"></div>';   // 지형(+장식 표식)은 시야와 무관하게 항상 그림
       // Pointer Events: 터치와 마우스를 이벤트마다 구분 (하이브리드 기기). 호버는 마우스(펜)일 때만
+      const art = PROPS.on && VIEW.squash < 1 && ((PROPS[GAME_CONFIG.SCENARIO_ID] || {})[terrainAt(r, c).key]);   // 사선 에셋 (js/view.js PROPS)
+      if (art) {
+        const key = terrainAt(r, c).key, j = (n) => (((r * 73856093) ^ (c * 19349663) ^ (n * 83492791)) >>> 0) % 1000 / 1000 - 0.5;   // 칸마다 고정된 -0.5~0.5
+        const put = (name, w, left, bottom) => el.lastChild.insertAdjacentHTML('beforebegin', `<img class="prop prop-${name.startsWith('tree') ? 'forest' : key}" src="assets/oblique/${name}.png" style="width:${w * 100}%;left:${left * 100}%;bottom:calc(var(--cell) * ${bottom.toFixed(3)})" alt="" draggable="false">`);
+        if (key === 'forest') PROPS.trees.forEach(([x, y], k) => {   // 숲: 세 그루
+          const [name, w] = art[Math.floor((j(k + 3) + 0.5) * art.length) % art.length];
+          put(name, w, x + (0.4 - w) / 2 + j(k + 11) * 0.16, y + j(k + 17) * 0.08);
+        });
+        else {   // 마을: 칸마다 큰 건물 / 작은 집 / 덤불을 섞고 위치를 흩뜨림
+          const pick = j(9) + 0.5, shrub = (x, y, s) => put('tree_e', s * 1.5, x - s * 0.25, y), pickArt = (n) => art[Math.floor((j(n) + 0.5) * art.length) % art.length];
+          if (pick < 0.55) {
+            const [name, w0] = pickArt(21), w = w0 * PROPS.big * (0.88 + (j(22) + 0.5) * 0.2);
+            put(name, w, (1 - w) / 2 + j(1) * 0.36, (j(2) + 0.5) * 0.22);
+            if (j(23) > 0) shrub(j(24) < 0 ? -0.04 : 0.74, j(25) * 0.08 + 0.02, 0.24 + (j(26) + 0.5) * 0.12);
+          } else if (pick < 0.88) {
+            const [name, w0] = art[Math.floor((j(5) + 0.5) * 2) % 2], w = w0 * PROPS.small * (0.85 + (j(22) + 0.5) * 0.25);
+            put(name, w, (1 - w) / 2 + j(6) * 0.5, 0.12 + (j(2) + 0.5) * 0.24);
+            shrub(0.08 + j(1) * 0.2, 0.02, 0.3);
+            if (j(23) > 0) shrub(0.58 + j(24) * 0.2, 0.06, 0.24);
+          } else {   // 빈터: 덤불과 나무
+            shrub(0.06 + j(1) * 0.2, 0.2 + j(2) * 0.2, 0.4);
+            shrub(0.52 + j(6) * 0.2, 0.04, 0.3);
+            put('tree_f', 0.26, 0.4 + j(24) * 0.3, 0.1);
+          }
+        }
+      }
+      if (PROPS.on && VIEW.squash < 1 && PROPS[GAME_CONFIG.SCENARIO_ID] && terrainAt(r, c).key === 'plain'
+        && [[-1, 0], [1, 0], [0, -1], [0, 1]].some(([dr, dc]) => r + dr >= 0 && r + dr < N && c + dc >= 0 && c + dc < N && terrainAt(r + dr, c + dc).key === 'city')) {   // 마을 둘레 평지: 군데군데 덤불
+        const h = (n) => (((r * 19349663) ^ (c * 83492791) ^ (n * 73856093)) >>> 0) % 1000 / 1000;
+        if (h(1) < 0.45) el.lastChild.insertAdjacentHTML('beforebegin', `<img class="prop prop-forest" src="assets/oblique/tree_e.png" style="width:${28 + h(2) * 24}%;left:${h(3) * 70}%;bottom:calc(var(--cell) * ${(h(4) * 0.3).toFixed(3)})" alt="" draggable="false">`);
+      }
       el.addEventListener('pointerdown', (e) => { ui.pointer = e.pointerType === 'touch' ? 'touch' : 'mouse'; });
       boardEl.appendChild(el);
       cells.push({ el, dyn: el.lastChild });
@@ -1100,6 +1139,14 @@
     if (rich.on && Z.z !== prevZ) { clearTimeout(rich.timer); rich.timer = setTimeout(paintRichBg, DESIGN.rich.resizeMs); }   // 확대 배율만큼 선명하게 다시 그림
   }
   const resetZoom = () => applyZoom(zoomIdentity());
+  /** 사선 뷰: 전투를 시작하면 내 부대 가운데를 보며 확대 (보기 전용. 전체 보기 버튼으로 되돌림) */
+  function startZoomOnOwn() {
+    const own = ui.view.units.filter((x) => x.side === ui.viewer);
+    if (!PROPS.on || VIEW.squash >= 1 || !(PROPS.startZoom > 1) || !own.length || !zoomable()) return;
+    const { w, h } = vpSize(), g = boardGeo(), z = clampZoom(PROPS.startZoom);
+    const avg = (k) => own.reduce((sum, x) => sum + x[k], 0) / own.length;
+    applyZoom({ z, tx: w / 2 - (g.ox + (avg('c') + 0.5) * g.cell) * z, ty: h / 2 - (g.oy + (avg('r') + 0.5) * g.cellH) * z }, true);
+  }
   function zoomBy(f) {
     if (!zoomable()) return;
     const { w, h } = vpSize();
@@ -3854,7 +3901,7 @@
     setScreen('game');
     renderLog();
     render();
-    const go = () => { if (ui.state.turn === PLAYER) showBanner(PLAYER, ui.state.round); runAiTurn(); };
+    const go = () => { startZoomOnOwn(); if (ui.state.turn === PLAYER) showBanner(PLAYER, ui.state.round); runAiTurn(); };
     const sid = GAME_CONFIG.SCENARIO_ID;
     if (ui.practice || !goalSeen(sid)) { if (!ui.practice) goalMark(sid); showGoalScene(go); } else go();   // 목표 장면: 연습 판은 매번, 일반 판은 그 시나리오를 처음 시작할 때만 (2인 대전은 위에서 가림막으로 갔으므로 여기 오지 않음). AI 첫 턴은 닫은 뒤에
   }
