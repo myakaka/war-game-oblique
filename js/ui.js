@@ -4737,7 +4737,7 @@
       case 'retreat': {
         // 모든 시나리오 공통 규칙. 그 시나리오에 포병·박격포가 없으면 제압·포병 줄은 안내 한 줄로 (유닛 구성에서 읽음)
         const R = C.RETREAT, ind = R.SUPPRESS_SOURCES.some(scenarioHasType);
-        return `<ul>${(ind ? ['1', '2', '3', '4', '5'] : ['1', '2', 'noIndirect']).map((k) => li(esc(t('rules.retreat.' + k, { steps: R.STEPS })))).join('')}</ul>`;
+        return `<ul>${(ind ? ['1', '2', '3', C.SUPPRESS_KILL ? '4kill' : '4', '5'] : ['1', '2', 'noIndirect']).map((k) => li(esc(t('rules.retreat.' + k, { steps: R.STEPS })))).join('')}</ul>`;
       }
       case 'terms':
         return `<ul>${['range', 'cooldown', 'contest', 'fog', 'action', 'moveAttack', 'splash'].map((k) => li(esc(t('rules.term.' + k)))).join('')}</ul>`;
