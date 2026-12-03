@@ -68,7 +68,8 @@ function planAttackFx(ev, o) {
   const mine = ev.side === o.me;
   const fVis = mine || see(ev.from), tVis = see(ev.target);
   const rm = !!o.rm;
-  const A = { x: ev.from.c + 0.5, y: ev.from.r + 0.5 }, T = { x: ev.target.c + 0.5, y: ev.target.r + 0.5 };
+  const lift = o.lift || 0;   // 사선 뷰: 기준점을 유닛 가슴 높이로 (행 단위)
+  const A = { x: ev.from.c + 0.5, y: ev.from.r + 0.5 - lift }, T = { x: ev.target.c + 0.5, y: ev.target.r + 0.5 - lift };
   const dx = T.x - A.x, dy = T.y - A.y, dist = Math.hypot(dx, dy) || 1, ux = dx / dist, uy = dy / dist;
   const add = (kind, at, p) => items.push({ kind, at: Math.round(at), ...p });
   const near = (P, r0, r1) => { const a = R() * Math.PI * 2, d = r0 + (r1 - r0) * R(); return { x: P.x + Math.cos(a) * d, y: P.y + Math.sin(a) * d }; };
@@ -77,7 +78,7 @@ function planAttackFx(ev, o) {
     const ex = to.x - from.x, ey = to.y - from.y, d = Math.hypot(ex, ey);
     return d < 1e-6 ? { x: 0, y: FX.push } : { x: ex / d * FX.push, y: ey / d * FX.push };
   };
-  const C = (p) => ({ x: p.c + 0.5, y: p.r + 0.5 });
+  const C = (p) => ({ x: p.c + 0.5, y: p.r + 0.5 - lift });
   let hitAt;
   if (!ev.indirect) {
     const S = FX.direct[ev.unitType] || FX.direct.light;

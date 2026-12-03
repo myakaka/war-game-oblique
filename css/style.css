@@ -40,6 +40,8 @@
   --dur: 0.2s;                  /* 드로어·시트 전환 (연출 줄이기: 0) */
   /* JS 가 계산해서 넣는 값 */
   --cell: 40px;
+  --cell-h: var(--cell);
+  --head: 0px;
   --lbl: 16px;
   --side-w: 300px;
 
@@ -146,17 +148,17 @@ button.active, button[aria-pressed="true"], button[aria-selected="true"], button
 .board-frame {
   display: grid;
   grid-template-columns: var(--lbl) calc(var(--cell) * var(--n, 16) + 4px);
-  grid-template-rows: var(--lbl) calc(var(--cell) * var(--n, 16) + 4px);
+  grid-template-rows: calc(var(--lbl) + var(--head)) calc(var(--cell-h) * var(--n, 16) + 4px);
 }
 .col-labels, .row-labels { display: grid; color: var(--map-label); font-size: min(10px, calc(var(--lbl) - 4px)); }
 .col-labels { grid-template-columns: repeat(var(--n, 16), var(--cell)); grid-column: 2; padding-left: 2px; }
-.row-labels { grid-template-rows: repeat(var(--n, 16), var(--cell)); grid-row: 2; padding-top: 2px; }
+.row-labels { grid-template-rows: repeat(var(--n, 16), var(--cell-h)); grid-row: 2; padding-top: 2px; }
 .col-labels span, .row-labels span { display: flex; align-items: center; justify-content: center; }
 #board {
   position: relative; z-index: 0;
   display: grid;
   grid-template-columns: repeat(var(--n, 16), var(--cell));
-  grid-template-rows: repeat(var(--n, 16), var(--cell));
+  grid-template-rows: repeat(var(--n, 16), var(--cell-h));
   background: var(--map-paper);
   border: 2px solid var(--map-frame);
   user-select: none; -webkit-user-select: none;
@@ -166,6 +168,10 @@ button.active, button[aria-pressed="true"], button[aria-selected="true"], button
 .cell { position: relative; cursor: default; }
 .cell .ter { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; display: block; }
 .cell .dyn { position: absolute; inset: 0; }
+/* 사선 뷰: 유닛 그림은 누르지 않은 정사각형(칸 너비)에 세우고 아래를 칸 바닥에 맞춤. squash=1 이면 칸과 같음 */
+.cell .stand { position: absolute; left: 0; right: 0; bottom: 0; height: var(--cell); pointer-events: none; }
+.col-labels { align-self: start; height: var(--lbl); }
+.view-debug { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 40; pointer-events: none; overflow: visible; }
 .cell.fog::after {
   content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none;
   background: repeating-linear-gradient(45deg, var(--fog-line) 0 2px, transparent 2px 7px), var(--fog-base);
@@ -1206,3 +1212,7 @@ body.reduce-motion .radar-blips { display: none; }
     linear-gradient(90deg, rgba(140, 170, 76, 0.04) 1px, transparent 1px) 0 0 / 28px 100%,
     linear-gradient(180deg, #12150e, #0a0c07);
 }
+
+/* 사선 뷰, 휴대폰 세로: 납작해진 지도를 확대 버튼이 덮지 않게 지도 아래로 */
+#app.narrow.oblique .zoom-ctl { position: static; flex-direction: row; justify-content: flex-end; margin-top: 4px; }
+#app.narrow.oblique #stage { justify-content: center; }

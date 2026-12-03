@@ -353,7 +353,7 @@
     }
     return g;
   }
-  const terrainSvg = (key, r, c, cls = 'ter', ovl = false) => `<svg class="${cls}" viewBox="0 0 40 40" aria-hidden="true" focusable="false">${terrainSvgInner(key, r, c)}${ovl ? overlaySvgInner(r, c) : ''}</svg>`;
+  const terrainSvg = (key, r, c, cls = 'ter', ovl = false) => `<svg class="${cls}" viewBox="0 0 40 40" preserveAspectRatio="none" aria-hidden="true" focusable="false">${terrainSvgInner(key, r, c)}${ovl ? overlaySvgInner(r, c) : ''}</svg>`;
   /** 시나리오 지도 미리보기 (지형 + 장식 표식만, 안개·유닛 없음). 실제 지도와 같은 렌더러 */
   function miniMapSvg(scenarioId) {
     const prev = GAME_CONFIG.SCENARIO_ID;
@@ -421,6 +421,8 @@
       }
     }
     let g = opts.done ? `<g opacity="${H.done.opacity}">${body}</g>` : body;
+    const q = ratio();
+    if (q < 1) g = `<ellipse cx="20" cy="${(40 - 20 * q).toFixed(2)}" rx="19.5" ry="${(18 * q).toFixed(2)}" fill="${D.line}" fill-opacity="0.28" stroke="${D.line}" stroke-width="1.2"/>` + g;   // 진영 받침: 눌린 타원
     if (opts.done) {   // 틀 왼쪽 위 원형 체크
       const [cx, cy] = ROLE(side) === 'def' ? [7.5, 10] : [10, 10];
       g += `<circle cx="${cx}" cy="${cy}" r="${H.done.r}" fill="${H.done.fill}" stroke="#fff" stroke-width="1"/><path d="M${cx - 2.8} ${cy + 0.2}L${cx - 0.8} ${cy + 2.3}L${cx + 2.9} ${cy - 2}" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`;
@@ -440,7 +442,7 @@
   /** 본부 마커: 안쪽 3px 점선 사각 + 가운데 별 */
   function hqSvg(side, label) {
     const col = sideColor(side);
-    return `<svg class="mk" viewBox="0 0 40 40" role="img" aria-label="${esc(label)}"><rect x="3" y="3" width="34" height="34" fill="none" stroke="${col}" stroke-width="2" stroke-dasharray="5 3"/>`
+    return `<svg class="mk" viewBox="0 0 40 40" preserveAspectRatio="none" role="img" aria-label="${esc(label)}"><rect x="3" y="3" width="34" height="34" fill="none" stroke="${col}" stroke-width="2" stroke-dasharray="5 3"/>`
       + `<polygon points="${starPoints(20, 20, 10, 4.4)}" fill="${col}" opacity="0.9"/></svg>`;
   }
   const flagShape = (col) => `<line x1="4.5" y1="2.5" x2="4.5" y2="11.5" stroke="${col}" stroke-width="1.3" stroke-linecap="round"/><polygon points="4.5,2.5 11.5,4.8 4.5,7.1" fill="${col}"/>`;
@@ -449,7 +451,7 @@
     const col = sideColor(owner);
     // group: 여러 칸 거점의 기준 칸 (칸 윤곽 대신 묶음 윤곽을 하이라이트 층에 그림, 깃발만 한 번)
     const box = group ? '' : `<rect x="2" y="2" width="36" height="36" fill="none" stroke="${col}" stroke-width="1.6" stroke-dasharray="3 3"/>`;
-    return `<svg class="mk" viewBox="0 0 40 40" role="img" aria-label="${esc(label)}">${box}`
+    return `<svg class="mk" viewBox="0 0 40 40" preserveAspectRatio="none" role="img" aria-label="${esc(label)}">${box}`
       + `${noFlag ? '' : flagShape(col)}</svg>`;
   }
   /** 여러 칸 거점의 묶음 윤곽 (공개 정보: 지형처럼 늘 보임 → 안개 위 층에 그림) */
@@ -540,19 +542,29 @@
   }
   /** 알약 배지 (명중률 70% / 시야 밖 ?) */
   function pillBadge(cx, cy, text, o = DESIGN.hl.badge, bg = o.bg, line = o.line) {
-    return `<g><rect x="${cx - o.w / 2}" y="${cy - o.h / 2}" width="${o.w}" height="${o.h}" rx="${o.h / 2}" fill="${bg}" stroke="${line}" stroke-width="${o.lineW || 1}"/>`
-      + `<text x="${cx}" y="${cy + 0.5}" fill="#fff" font-size="${o.font}" font-weight="800" text-anchor="middle" dominant-baseline="central" font-family="system-ui, sans-serif">${esc(text)}</text></g>`;
+    return upright(cx, cy, `<g><rect x="${cx - o.w / 2}" y="${cy - o.h / 2}" width="${o.w}" height="${o.h}" rx="${o.h / 2}" fill="${bg}" stroke="${line}" stroke-width="${o.lineW || 1}"/>`
+      + `<text x="${cx}" y="${cy + 0.5}" fill="#fff" font-size="${o.font}" font-weight="800" text-anchor="middle" dominant-baseline="central" font-family="system-ui, sans-serif">${esc(text)}</text></g>`);
   }
   /** 오폭 경고: 주황 사각 테두리 + 우상단 경고 삼각형(느낌표) */
   function ffWarning(x, y) {
     const F = DESIGN.hl.ff;
     const tx = x + 31, ty = y + 9;
     return `<rect x="${x + 1.3}" y="${y + 1.3}" width="${CS - 2.6}" height="${CS - 2.6}" fill="none" stroke="${F.line}" stroke-width="${F.w}"/>`
-      + `<polygon points="${tx},${ty - 6.5} ${tx + 7},${ty + 5.5} ${tx - 7},${ty + 5.5}" fill="${F.tri}" stroke="#fff" stroke-width="1" stroke-linejoin="round"/>`
-      + `<text x="${tx}" y="${ty + 1.8}" fill="#fff" font-size="9" font-weight="900" text-anchor="middle" dominant-baseline="central" font-family="system-ui, sans-serif">!</text>`;
+      + upright(tx, ty, `<polygon points="${tx},${ty - 6.5} ${tx + 7},${ty + 5.5} ${tx - 7},${ty + 5.5}" fill="${F.tri}" stroke="#fff" stroke-width="1" stroke-linejoin="round"/>`
+      + `<text x="${tx}" y="${ty + 1.8}" fill="#fff" font-size="9" font-weight="900" text-anchor="middle" dominant-baseline="central" font-family="system-ui, sans-serif">!</text>`);
   }
   const cellX = (p) => p.c * CS, cellY = (p) => p.r * CS;
   const unitCx = (p) => p.c * CS + 20, unitCy = (p) => p.r * CS + 19;
+  /* ---------- 사선 뷰 (계산은 js/view.js) ---------- */
+  const ratio = () => viewRatio(ui.cellSize || cellPx());
+  const cellHpx = () => cellHeight(ui.cellSize || cellPx());
+  const lift = () => chestLift(ratio());
+  const chestY = (p) => unitCy(p) - lift() * CS;
+  /** 눌린 SVG 층 안의 글자·배지를 (cx, cy) 기준으로 다시 세움 */
+  const upright = (cx, cy, inner) => (ratio() === 1 ? inner : `<g transform="translate(${cx} ${cy}) scale(1 ${(1 / ratio()).toFixed(4)}) translate(${-cx} ${-cy})">${inner}</g>`);
+  /** 지도 위 연출 유닛(정사각형) 위치: 아래를 칸 바닥에 맞춤. r, c 는 소수 가능 */
+  const fxPos = (r, c, cs) => `translate(${c * cs}px, ${(r + 1) * cellHpx() - cs}px)`;
+  const standHtml = (inner) => `<div class="stand">${inner}</div>`;
 
   /* =====================================================================
      PC 리치 테마: 지도 바탕은 canvas(RICH_MAP)에 한 번 그려 두고, 유닛은 이미지 SVG.
@@ -708,8 +720,10 @@
     const ar = im.w / im.h;
     const w = U.by === 'h' ? U.size * CS * ar : U.size * CS, h = U.by === 'h' ? U.size * CS : U.size * CS / ar;
     const R = U.ring * CS;
+    const q = ratio(), base = (s) => (q === 1 ? s : `<g transform="translate(20 ${(40 - 20 * q).toFixed(2)}) scale(1 ${q.toFixed(4)}) translate(-20 -20)">${s}</g>`);   // 받침: 칸 바닥 중심의 눌린 타원
     let body = `<circle cx="20" cy="20" r="${R}" fill="${D.line}" fill-opacity="${RU.ringFill}" stroke="${opts.exposed ? '#E53935' : D.line}" stroke-width="${opts.exposed ? RU.ringW + 1.6 : RU.ringW}" vector-effect="non-scaling-stroke"/>`;
     if (opts.selected) body += `<circle class="pulse-sel" style="animation-duration:${DESIGN.hl.sel.pulseMs}ms" cx="20" cy="20" r="${R}" fill="${D.line}" fill-opacity="0.16" stroke="${RU.selLine}" stroke-width="${RU.selW}" vector-effect="non-scaling-stroke"/>`;
+    body = base(body);
     const deg = richBaseDeg(side) + (opts.angle || 0);   // 공격 측은 180도 + 임시 회전각 (art.flipFacing 이면 방어 측)
     const rot = deg ? ` transform="rotate(${+deg.toFixed(2)} 20 20)"` : '';
     if (opts.soldiers) {   // 참호 안: 군인 낱장 3개를 통로 모양대로 (링은 줄여서 표시용으로만)
@@ -978,9 +992,6 @@
       el.innerHTML = terrainSvg(terrainAt(r, c).key, r, c, 'ter ter-' + terrainAt(r, c).key, true) + '<div class="dyn"></div>';   // 지형(+장식 표식)은 시야와 무관하게 항상 그림
       // Pointer Events: 터치와 마우스를 이벤트마다 구분 (하이브리드 기기). 호버는 마우스(펜)일 때만
       el.addEventListener('pointerdown', (e) => { ui.pointer = e.pointerType === 'touch' ? 'touch' : 'mouse'; });
-      el.addEventListener('click', () => onCellClick(i));
-      el.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'touch') { ui.pointer = 'mouse'; onCellHover(i); } });
-      el.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch') onCellLeave(i); });
       boardEl.appendChild(el);
       cells.push({ el, dyn: el.lastChild });
     }
@@ -992,6 +1003,71 @@
     fxLayer = boardEl.querySelector('.fx-layer');
     fxCv = createFxCanvas(fxLayer, fxEnv);   // 전투 효과 입자 (js/fx.js). 지도 좌표를 따르므로 확대/이동이 그대로 적용
   }
+  /* ---------- 칸 판정: 마우스·터치 모두 이 경로 (js/view.js pickCell) ---------- */
+  /** 화면(client) 좌표 → 지도 안 좌표 (확대·이동 반영). geo 의 원점은 첫 칸 */
+  function boardPoint(x, y) {
+    const r = boardEl.getBoundingClientRect(), k = r.width ? boardEl.offsetWidth / r.width : 1;
+    return { x: (x - r.left) * k - 2, y: (y - r.top) * k - 2 };
+  }
+  const localGeo = () => ({ ox: 0, oy: 0, cell: ui.cellSize || cellPx(), cellH: cellHpx(), n: N });
+  const hasUnitAt = (r, c) => !!cells[idx(r, c)].dyn.querySelector('.unit');   // 그려진 유닛만 (안개 속 적은 없음)
+  function pickAt(e, touch) {
+    if (!e.clientX && !e.clientY) {   // 키보드·스크립트가 만든 클릭: 좌표가 없으니 대상 칸 그대로
+      const el = e.target.closest && e.target.closest('.cell'), i = cells.findIndex((x) => x.el === el);
+      return i >= 0 ? i : null;
+    }
+    const g = localGeo(), pt = boardPoint(e.clientX, e.clientY);
+    const p = pickCell(pt.x, pt.y, g, hasUnitAt);
+    if (!p) return null;
+    let i = idx(p.r, p.c);
+    const act = (k) => /clickable|can-attack|can-fire/.test(cells[k].el.className);
+    if (touch && g.cellH < g.cell && !act(i) && !cells[i].el.classList.contains('can-move')) {   // 손가락: 경계 근처의 유닛·공격 칸 중 중심이 가까운 쪽 (이동·사격 지점은 끌어당기지 않음)
+      const tol = VIEW.touchSnap * g.cellH;
+      let best = Infinity;
+      for (const [dx, dy] of [[-tol, 0], [tol, 0], [0, -tol], [0, tol]]) {
+        const q = pickCell(pt.x + dx, pt.y + dy, g, hasUnitAt);
+        if (!q || !act(idx(q.r, q.c))) continue;
+        const m = cellToScreen(q.c, q.r, g), d = Math.hypot(m.x - pt.x, m.y - pt.y);
+        if (d < best) { best = d; i = idx(q.r, q.c); }
+      }
+    }
+    return i;
+  }
+  /** ?debug=1: 칸 경계, 유닛 클릭 영역, 마지막 클릭 판정 */
+  function drawViewDebug() {
+    if (!ui.debug) return;
+    let svg = boardEl.querySelector('.view-debug');
+    if (!svg) { boardEl.insertAdjacentHTML('beforeend', '<svg class="view-debug" preserveAspectRatio="none" aria-hidden="true"></svg>'); svg = boardEl.querySelector('.view-debug'); }
+    const g = localGeo(), W = N * g.cell, H = N * g.cellH, up = g.cellH < g.cell ? VIEW.unitHitUp * g.cellH : 0;
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    let s = '';
+    for (let k = 0; k <= N; k++) s += `<path d="M${k * g.cell} 0V${H}M0 ${k * g.cellH}H${W}" stroke="#0ff" stroke-width="0.5" opacity="0.7"/>`;
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (hasUnitAt(r, c)) s += `<rect x="${c * g.cell + 1}" y="${r * g.cellH - up}" width="${g.cell - 2}" height="${g.cellH + up}" fill="rgba(255,0,255,0.15)" stroke="#f0f"/>`;
+    const L = ui.lastPick;
+    if (L) s += `<circle cx="${L.x}" cy="${L.y}" r="3" fill="#ff0"/>` + (L.i == null ? '' : `<rect x="${posOf(L.i).c * g.cell}" y="${posOf(L.i).r * g.cellH}" width="${g.cell}" height="${g.cellH}" fill="none" stroke="#ff0" stroke-width="2"/><text x="2" y="10" fill="#ff0" font-size="10">${posOf(L.i).r},${posOf(L.i).c}</text>`);
+    svg.innerHTML = s;
+  }
+  $('#board-frame').addEventListener('click', (e) => {
+    const i = pickAt(e, ui.pointer === 'touch');
+    if (ui.debug && (e.clientX || e.clientY)) ui.lastPick = { ...boardPoint(e.clientX, e.clientY), i };
+    if (i != null) onCellClick(i);
+    drawViewDebug();
+  });
+  $('#board-frame').addEventListener('pointermove', (e) => {
+    if (e.pointerType === 'touch') return;
+    ui.pointer = 'mouse';
+    ui.mouse = { x: e.clientX, y: e.clientY };
+    const i = pickAt(e, false), was = ui.overIdx;
+    if (i === was) return;
+    ui.overIdx = i;
+    if (was != null) onCellLeave(was);
+    if (i != null) onCellHover(i);
+  });
+  $('#board-frame').addEventListener('pointerleave', (e) => {
+    if (e.pointerType === 'touch' || ui.overIdx == null) return;
+    onCellLeave(ui.overIdx);
+    ui.overIdx = null;
+  });
   boardEl.addEventListener('pointermove', (e) => {
     if (e.pointerType === 'touch') return;
     ui.mouse = { x: e.clientX, y: e.clientY };
@@ -1007,7 +1083,7 @@
   const vpSize = () => ({ w: frameEl.offsetWidth, h: frameEl.offsetHeight });
   const zoomable = () => (ui.screen === 'game' || ui.screen === 'deploy') && !ui.tut;   // 튜토리얼은 전체 보기 고정
   /** 틀 안에서 첫 칸의 위치 (라벨 + 지도 테두리 2px) */
-  const boardGeo = () => ({ ox: boardEl.offsetLeft + 2, oy: boardEl.offsetTop + 2, cell: ui.cellSize || cellPx(), n: N });
+  const boardGeo = () => ({ ox: boardEl.offsetLeft + 2, oy: boardEl.offsetTop + 2, cell: ui.cellSize || cellPx(), cellH: cellHpx(), n: N });
   function applyZoom(v, animate = false) {
     const { w, h } = vpSize();
     const prevZ = ui.zoom.z;
@@ -1039,7 +1115,7 @@
   function zoomShow(list) {
     if (ui.zoom.z <= 1) return;
     const { w, h } = vpSize(), g = boardGeo();
-    const boxes = list.map(({ r, c }) => ({ x0: g.ox + c * g.cell, y0: g.oy + r * g.cell, x1: g.ox + (c + 1) * g.cell, y1: g.oy + (r + 1) * g.cell }));
+    const boxes = list.map(({ r, c }) => ({ x0: g.ox + c * g.cell, y0: g.oy + r * g.cellH - (g.cell - g.cellH), x1: g.ox + (c + 1) * g.cell, y1: g.oy + (r + 1) * g.cellH }));
     applyZoom(fitBoxes(ui.zoom, boxes, w, h, g.cell * 0.25));
   }
   // 누르기 = 칸 선택(기존 click), 끌기(확대 중 ZOOM.dragPx 이상) = 이동, 두 손가락 = 확대/축소
@@ -1128,7 +1204,7 @@
       }
     }
     const geo = boardGeo(), a = screenToFrame(ui.zoom, 0, 0), b = screenToFrame(ui.zoom, w, h);
-    const fx = (x) => (x - geo.ox) / geo.cell * k, fy = (y) => (y - geo.oy) / geo.cell * k;
+    const fx = (x) => (x - geo.ox) / geo.cell * k, fy = (y) => (y - geo.oy) / geo.cellH * k;
     g.strokeStyle = M.view; g.lineWidth = 1.5;
     g.strokeRect(fx(a.x), fy(a.y), fx(b.x) - fx(a.x), fy(b.y) - fy(a.y));
   }
@@ -1137,7 +1213,7 @@
     const r = miniEl.getBoundingClientRect(), geo = boardGeo(), { w, h } = vpSize();
     const cx = (e.clientX - r.left) / r.width * N, cy = (e.clientY - r.top) / r.height * N;
     const z = ui.zoom.z;
-    applyZoom({ z, tx: w / 2 - (geo.ox + cx * geo.cell) * z, ty: h / 2 - (geo.oy + cy * geo.cell) * z });
+    applyZoom({ z, tx: w / 2 - (geo.ox + cx * geo.cell) * z, ty: h / 2 - (geo.oy + cy * geo.cellH) * z });
   }
   miniEl.addEventListener('pointerdown', (e) => { e.stopPropagation(); try { miniEl.setPointerCapture(e.pointerId); } catch (err) { /* 무시 */ } miniEl.dataset.drag = '1'; miniJump(e); });
   miniEl.addEventListener('pointermove', (e) => { if (miniEl.dataset.drag) miniJump(e); });
@@ -1418,7 +1494,7 @@
       if (ui.actingId && shown && u.id === ui.actingId) cls.push('acting');
       if (playerTurn && shown && u.side === me && !u.acted) cls.push('clickable');
       let html = marksHtml(me, r, c) + markersHtml(st, r, c);
-      if (shown) html += unitHtml(u, !!sel && sel.id === u.id);
+      if (shown) html += standHtml(unitHtml(u, !!sel && sel.id === u.id));
       if (ui.debug) html += debugCellHtml(r, c);
       cells[i].el.className = cls.join(' ');
       cells[i].dyn.innerHTML = html;
@@ -1444,6 +1520,7 @@
     renderTutMarks();
     renderTutUi();
     drawMinimap();
+    drawViewDebug();
   }
 
   /* =====================================================================
@@ -2193,7 +2270,7 @@
     // 시야 밖 구간에서는 DOM 에서 아예 빼서 위치가 남지 않게 함
     const attach = () => { if (!el.isConnected) fxLayer.appendChild(el); };
     const detach = () => el.remove();
-    const place = (r, c) => { el.style.transform = `translate(${c * cs}px, ${r * cs}px)`; };
+    const place = (r, c) => { el.style.transform = fxPos(r, c, cs); };
     let line = null;
     if (own && !rm && full.length > 1) {
       const pts = full.map((p) => `${p.c * CS + 20},${p.r * CS + 20}`).join(' ');
@@ -2246,7 +2323,7 @@
       const cs = cellPx();
       await Promise.all(list.map((e) => {
         const el = fxUnitEl(cs);
-        el.style.transform = `translate(${e.pos.c * cs}px, ${e.pos.r * cs}px)`;
+        el.style.transform = fxPos(e.pos.r, e.pos.c, cs);
         el.style.opacity = '0';
         el.innerHTML = fxUnitHtml(e.side, e.unitType, GAME_CONFIG.MAX_HP);
         fxLayer.appendChild(el);
@@ -2294,7 +2371,7 @@
     const token = ui.gameId, mul = speedMul(), F = DESIGN.fx;
     if (ui.reduceMotion) {
       const R = F.hitRingRM;
-      const svg = fxSvg(`<circle cx="${unitCx(pos)}" cy="${unitCy(pos)}" r="${DESIGN.hl.target.r}" fill="none" stroke="${R.line}" stroke-width="${R.w}"/>`);
+      const svg = fxSvg(`<circle cx="${unitCx(pos)}" cy="${chestY(pos)}" r="${DESIGN.hl.target.r}" fill="none" stroke="${R.line}" stroke-width="${R.w}"/>`);
       await rawWait(R.ms * mul);
       svg.remove();
       return;
@@ -2317,9 +2394,10 @@
   /** 피해 숫자 -N (아군 오폭은 주황) */
   async function damageNumberFx(pos, amount, friendlyFire) {
     const token = ui.gameId, mul = speedMul(), D = DESIGN.fx.dmg;
-    const cx = unitCx(pos), cy = unitCy(pos) - 4;
-    const svg = fxSvg(`<text x="${cx}" y="${cy}" fill="${friendlyFire ? D.ff : D.color}" stroke="#fff" stroke-width="${D.stroke}" paint-order="stroke" stroke-linejoin="round" font-size="${D.font}" font-weight="900" text-anchor="middle" dominant-baseline="central" font-family="system-ui, sans-serif">-${amount}</text>`);
-    const txt = svg.firstChild;
+    const cx = unitCx(pos), cy = chestY(pos) - 4;
+    const svg = fxSvg(`<g></g>`);
+    svg.innerHTML = upright(cx, cy, `<text x="${cx}" y="${cy}" fill="${friendlyFire ? D.ff : D.color}" stroke="#fff" stroke-width="${D.stroke}" paint-order="stroke" stroke-linejoin="round" font-size="${D.font}" font-weight="900" text-anchor="middle" dominant-baseline="central" font-family="system-ui, sans-serif">-${amount}</text>`);
+    const txt = svg.querySelector('text');
     if (ui.reduceMotion) { await rawWait(D.msRM * mul); svg.remove(); return; }
     await tween(D.ms * mul, (p) => {
       txt.setAttribute('y', (cy - D.rise * easeOut(p)).toFixed(2));
@@ -2330,9 +2408,10 @@
   /** 데모 2 간접 화력: 범위 안 유닛 위에 '명중'/'빗나감' 글자 (피해 숫자보다 위). 보이는 유닛에만 부름 */
   async function diceUnitTagFx(pos, hit) {
     const token = ui.gameId, mul = speedMul(), D = DESIGN.fx.dmg;
-    const cx = unitCx(pos), cy = unitCy(pos) - 4 - D.font;
-    const svg = fxSvg(`<text x="${cx}" y="${cy}" fill="${hit ? D.color : DESIGN.fx.miss.color}" stroke="#fff" stroke-width="${D.stroke}" paint-order="stroke" stroke-linejoin="round" font-size="${Math.round(D.font * 0.75)}" font-weight="900" text-anchor="middle" dominant-baseline="central" font-family="system-ui, sans-serif">${esc(t(hit ? 'res.hit' : 'res.miss'))}</text>`);
-    const txt = svg.firstChild;
+    const cx = unitCx(pos), cy = chestY(pos) - 4 - D.font;
+    const svg = fxSvg(`<g></g>`);
+    svg.innerHTML = upright(cx, cy, `<text x="${cx}" y="${cy}" fill="${hit ? D.color : DESIGN.fx.miss.color}" stroke="#fff" stroke-width="${D.stroke}" paint-order="stroke" stroke-linejoin="round" font-size="${Math.round(D.font * 0.75)}" font-weight="900" text-anchor="middle" dominant-baseline="central" font-family="system-ui, sans-serif">${esc(t(hit ? 'res.hit' : 'res.miss'))}</text>`);
+    const txt = svg.querySelector('text');
     if (ui.reduceMotion) { await rawWait(D.msRM * mul); svg.remove(); return; }
     await tween(D.ms * mul, (p) => {
       txt.setAttribute('y', (cy - D.rise * easeOut(p)).toFixed(2));
@@ -2343,7 +2422,7 @@
   /** 빗나감: 회색 × (글자 없음) */
   async function missFx(pos) {
     const token = ui.gameId, mul = speedMul(), X = DESIGN.fx.miss;
-    const cx = unitCx(pos), cy = unitCy(pos), s = X.size;
+    const cx = unitCx(pos), cy = chestY(pos), s = X.size;
     const d = `M${-s} ${-s}L${s} ${s}M${-s} ${s}L${s} ${-s}`;
     const svg = fxSvg(`<g transform="translate(${cx} ${cy})"><path d="${d}" stroke="#fff" stroke-width="${X.w + 2.4}" stroke-linecap="round"/><path d="${d}" stroke="${X.color}" stroke-width="${X.w}" stroke-linecap="round"/></g>`);
     const g = svg.firstChild;
@@ -2360,10 +2439,10 @@
     const token = ui.gameId, mul = speedMul(), X = DESIGN.fx.destroy;
     const cs = cellPx();
     const el = fxUnitEl(cs);
-    el.style.transform = `translate(${ev.pos.c * cs}px, ${ev.pos.r * cs}px)`;
+    el.style.transform = fxPos(ev.pos.r, ev.pos.c, cs);
     el.innerHTML = fxUnitHtml(ev.side, ev.unitType, 0);
     fxLayer.appendChild(el);
-    const cx = unitCx(ev.pos), cy = unitCy(ev.pos);
+    const cx = unitCx(ev.pos), cy = chestY(ev.pos);
     const svg = fxSvg([[-7, 2], [0, -2], [7, 3]].map(([dx, dy]) => `<circle cx="${cx + dx}" cy="${cy + dy}" r="4" fill="${X.smoke}" opacity="0"/>`).join(''));
     const puffs = [...svg.children];
     await tween(X.ms * mul, (p) => {
@@ -2382,7 +2461,7 @@
     const token = ui.gameId, mul = speedMul(), X0 = DESIGN.fx.impact;
     const k = single ? DESIGN.impactSmall : 1;   // 박격포(한 칸): 같은 연출을 작게, 인접 칸 번쩍임 없음
     const X = { ...X0, r1: X0.r1 * k, debris: Math.round(X0.debris * k) };
-    const cx = cellX(pos) + 20, cy = cellY(pos) + 20;
+    const cx = cellX(pos) + 20, cy = cellY(pos) + 20 - lift() * CS;
     let flashes = `<rect x="${cellX(pos)}" y="${cellY(pos)}" width="${CS}" height="${CS}" fill="${X.center}"/>`;
     if (!single) for (const q of nbrs4(pos)) if (vis.has(idx(q.r, q.c))) flashes += `<rect x="${cellX(q)}" y="${cellY(q)}" width="${CS}" height="${CS}" fill="${X.side}"/>`;
     if (ui.reduceMotion) {
@@ -2571,7 +2650,7 @@
     const dmg = events.filter((e) => (e.type === 'damage' || e.type === 'splashDamage') && vis.has(idx(e.pos.r, e.pos.c)));
     const dead = events.filter((e) => e.type === 'destroyed' && vis.has(idx(e.pos.r, e.pos.c)));
     const plan = planAttackFx(fxEv, {
-      me, vis, N, rm: ui.reduceMotion, seed: fxSeed++,
+      me, vis, N, rm: ui.reduceMotion, seed: fxSeed++, lift: lift(),
       dmg: dmg.map((e) => ({ pos: e.pos, splash: e.type === 'splashDamage' })), dead: dead.map((e) => ({ pos: e.pos })),
       splash: !!ev.indirect && GAME_CONFIG.UNIT_TYPES[ev.unitType].splash !== false,
     });
@@ -2600,7 +2679,7 @@
     const slideEls = slides.map((e) => {
       const el = fxUnitEl(cs0);
       el.innerHTML = fxUnitHtml(e.side, e.unitType, e.hp);
-      el.style.transform = `translate(${e.from.c * cs0}px, ${e.from.r * cs0}px)`;
+      el.style.transform = fxPos(e.from.r, e.from.c, cs0);
       fxLayer.appendChild(el);
       return el;
     });
@@ -2610,7 +2689,7 @@
       const mv = sfx(moveSoundOf(slides[0].unitType));
       await tween(DESIGN.fx.retreatMs * speedMul(), (p) => {
         const q = easeOut(p);
-        slides.forEach((e, k) => { slideEls[k].style.transform = `translate(${(e.from.c + (e.to.c - e.from.c) * q) * cs0}px, ${(e.from.r + (e.to.r - e.from.r) * q) * cs0}px)`; });
+        slides.forEach((e, k) => { slideEls[k].style.transform = fxPos(e.from.r + (e.to.r - e.from.r) * q, e.from.c + (e.to.c - e.from.c) * q, cs0); });
       }, token);
       audio.stopVoice(mv, 120);
       slideEls.forEach((el) => el.remove());
@@ -2952,10 +3031,10 @@
       }
     }
     const pillText = hc.dice && hc.dice.area ? (hc.dice.blind ? '?' : (getUnitAt(st, p.r, p.c) ? `${Math.round(hc.chance)}%` : '–')) : (hc.fogged ? '?' : `${Math.round(hc.chance)}%`);   // 데모 2 간접 화력: 안 보이는 칸은 '?', 보이는 빈 칸은 '–'
-    g += pillBadge(cellX(p) + CS / 2, cellY(p) - H.badge.h / 2 + 2, pillText);
+    g += pillBadge(cellX(p) + CS / 2, cellY(p) + CS - CS / ratio() - (H.badge.h / 2 - 2) / ratio(), pillText);
     if (hc.dice && !hc.dice.area && ['front', 'side', 'along'].includes(hc.dice.dir) && !hc.fogged) {   // 방향성 엄폐: 정면 +4 / 측면 +0 / 종사 +0 (보이는 대상만 여기까지 옴)
       const tag = t('dice2.dirTag', { dir: t('dice2.dir.' + hc.dice.dir), n: hc.dice.terrain });
-      g += pillBadge(cellX(p) + CS / 2, cellY(p) + CS + H.badge.h / 2 - 2, tag, { ...H.badge, w: Math.max(H.badge.w, tag.length * H.badge.font * 0.8 + 14) });   // 글자 수에 맞춰 넓힘
+      g += pillBadge(cellX(p) + CS / 2, cellY(p) + CS + (H.badge.h / 2 - 2) / ratio(), tag, { ...H.badge, w: Math.max(H.badge.w, tag.length * H.badge.font * 0.8 + 14) });   // 글자 수에 맞춰 넓힘
     }
     hlHover.innerHTML = g;
   }
@@ -3901,7 +3980,7 @@
       const u = active ? placedAt(st, r, c) : null;
       if (u) cls.push('clickable');
       cells[i].el.className = cls.join(' ');
-      cells[i].dyn.innerHTML = markersHtml(st, r, c) + (u ? unitHtml(u, !!sel && sel.id === u.id) : '');
+      cells[i].dyn.innerHTML = markersHtml(st, r, c) + (u ? standHtml(unitHtml(u, !!sel && sel.id === u.id)) : '');
     }
     ui.moveSet = new Set(); ui.moveAtkSet = new Set(); ui.atkSet = new Set();
     if (active) {
@@ -5190,6 +5269,7 @@
     const app = $('#app');
     app.classList.toggle('wide', wide);
     app.classList.toggle('narrow', !wide);
+    app.classList.toggle('oblique', VIEW.squash < 1);
     app.classList.toggle('compact', compact);
     app.classList.toggle('pc', pc);
     document.body.classList.toggle('pc', pc);
@@ -5225,22 +5305,26 @@
     } else {
       const hudH = $('#hud').offsetHeight, logH = $('#logbar').hidden ? 0 : $('#logbar').offsetHeight + L.narrowGap;
       ui.lastSideH = $('#side').offsetHeight;   // 요약 카드 또는 트레이 (액션 바는 고정)
-      availW = W - L.narrowSide;
+      availW = W - (VIEW.squash < 1 ? 0 : L.narrowSide);   // 사선 뷰: 좌우 여백 없이
       const goalH = $('#goal-bar').offsetHeight;   // 목표 표시줄 (게임 화면에서만 보임)
       availH = H - hudH - logH - (goalH ? goalH + L.narrowGap : 0) - ui.lastSideH - abarH - 3 * L.narrowGap;
     }
-    let cell = Math.floor((Math.min(availW, availH) - extra) / N);
+    let cell = Math.floor(Math.min((availW - extra) / N, (availH - extra) / (N * VIEW.squash + (1 - VIEW.squash))));
     // cellMin 미만이면 하단 UI 를 우선 (지도가 더 작아짐). PC 게임 화면은 상한 없이 높이에 맞춤 (칸은 정수 px, 지도 = 칸 × N)
     cell = Math.max(L.cellFloor, pc && ui.screen !== 'start' && ui.screen !== 'curtain' ? cell : Math.min(L.cellMax, cell));
     root.setProperty('--cell', cell + 'px');
+    root.setProperty('--cell-h', cellHeight(cell) + 'px');
+    root.setProperty('--head', (cell - cellHeight(cell)) + 'px');   // 첫 행 유닛 머리 자리
+    const resized = ui.cellSize !== cell;
     ui.cellSize = cell;
-    if (pc) root.setProperty('--pc-h', (P.barH + lbl + N * cell + L.frameBorder) + 'px');   // 패널 높이 = 상태 줄 + 지도 틀 높이
+    if (pc) root.setProperty('--pc-h', (VIEW.squash < 1 ? P.barH + pcAvailH : P.barH + lbl + N * cellHeight(cell) + (cell - cellHeight(cell)) + L.frameBorder) + 'px');   // 패널 높이 = 상태 줄 + 지도 틀 높이
+    if (resized && ui.state && ui.screen !== 'start' && ui.screen !== 'curtain' && VIEW.squash < 1) render();   // 압축 비율(정수 px)이 달라지면 받침·배지를 다시 그림
     zoomOnLayout();
     if (pc && $('#overlay').classList.contains('at-map')) overlayCenter();
     themeOnLayout();
     if (!wide && (ui.screen === 'game' || ui.screen === 'deploy')) {   // 게임 화면 아래 빈 공간만큼 조작 줄을 올림 (게임 중에는 높이가 같아 위치 고정)
       const free = H - $('#side').getBoundingClientRect().bottom - L.narrowGap - parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--abar-h'));
-      root.setProperty('--abar-free', Math.max(0, Math.floor(free)) + 'px');
+      root.setProperty('--abar-free', VIEW.squash < 1 ? '0px' : Math.max(0, Math.floor(free)) + 'px');   // 사선 뷰: 조작 줄은 바닥에, 남는 높이는 지도 둘레에
     }
     if (ui.confirm) keepUnitsAboveSheet();
     if (ui.tut) renderTutUi();   // 지도 크기가 바뀌면 말풍선 위치도 다시

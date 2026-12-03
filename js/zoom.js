@@ -38,12 +38,12 @@ const frameToScreen = (v, x, y) => ({ x: x * v.z + v.tx, y: y * v.z + v.ty });
  */
 function pointToCell(v, x, y, geo) {
   const p = screenToFrame(v, x, y);
-  const c = Math.floor((p.x - geo.ox) / geo.cell), r = Math.floor((p.y - geo.oy) / geo.cell);
+  const c = Math.floor((p.x - geo.ox) / geo.cell), r = Math.floor((p.y - geo.oy) / (geo.cellH || geo.cell));
   return r >= 0 && c >= 0 && r < geo.n && c < geo.n ? { r, c } : null;
 }
 /** 칸 중심의 뷰포트 좌표 */
 function cellToPoint(v, r, c, geo) {
-  return frameToScreen(v, geo.ox + (c + 0.5) * geo.cell, geo.oy + (r + 0.5) * geo.cell);
+  return frameToScreen(v, geo.ox + (c + 0.5) * geo.cell, geo.oy + (r + 0.5) * (geo.cellH || geo.cell));
 }
 
 /** 누르기와 끌기 구분: 누른 지점에서 dragPx 이상 움직였으면 끌기 */
