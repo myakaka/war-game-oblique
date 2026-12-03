@@ -1221,3 +1221,12 @@ body.reduce-motion .radar-blips { display: none; }
 /* 사선 뷰, 휴대폰 세로: 납작해진 지도를 확대 버튼이 덮지 않게 지도 아래로 */
 #app.narrow.oblique .zoom-ctl { position: static; flex-direction: row; justify-content: flex-end; margin-top: 4px; }
 #app.narrow.oblique #stage { justify-content: center; }
+
+/* 휴대폰 세로 화면: 가로로 돌리라는 안내가 게임을 덮음 (터치 + 좁은 세로 화면만. PC·태블릿은 해당 없음) */
+#rotate-gate { display: none; }
+@media (orientation: portrait) and (pointer: coarse) and (max-width: 600px) {
+  #rotate-gate { display: flex; position: fixed; inset: 0; z-index: 1000; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 32px; text-align: center; background: #14160f; color: #e8e6da; word-break: keep-all; }
+  #rotate-gate .rg-ic { font-size: 72px; line-height: 1; }
+  #rotate-gate b { font-size: 20px; }
+  #rotate-gate span { font-size: 14px; opacity: 0.75; }
+}

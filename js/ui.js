@@ -584,8 +584,8 @@
   ui.debug = (() => { try { return /[?&]debug=1(&|$)/.test(location.search); } catch (e) { return false; } })();   // ?debug=1: 칸 좌표·참호 이웃 방향 표시
   ui.gridAlways = (() => { try { return localStorage.getItem(GRID_KEY) === '1'; } catch (e) { return false; } })();
   const scenArt = () => { const sc = SCENARIOS.find((x) => x.id === GAME_CONFIG.SCENARIO_ID); return (sc && sc.art) || null; };
-  /** 기본값: 너비 900px 이상 + 마우스 환경이면 리치. 사용자가 고르면 그 선택 */
-  const autoTheme = () => (window.innerWidth >= DESIGN.layout.wideMinW && !!window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches ? 'rich' : 'basic');
+  /** 기본값: 사선 뷰는 어느 화면이든 리치(병사 그림). 그 밖에는 너비 900px 이상 + 마우스 환경이면 리치. 사용자가 고르면 그 선택 */
+  const autoTheme = () => ((PROPS.on && VIEW.squash < 1) || window.innerWidth >= DESIGN.layout.wideMinW && !!window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches ? 'rich' : 'basic');
   const wantTheme = () => ui.themePref || autoTheme();
   /** 리치 테마를 쓸 수 있는 화면 배치 (RICH_ON_PHONE 이 false 면 PC 넓은 화면만) */
   const RICH_ON_PHONE = true;   // 시험: 휴대폰(좁은 화면·휴대폰 가로)에서도 설정에서 고르면 리치. 기본값은 여전히 autoTheme (휴대폰은 기본)

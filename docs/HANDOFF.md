@@ -23,6 +23,11 @@
 
 - **v22(11-29):** 통신은 이동과 정찰 중 하나만(원래 규칙, 사용자 확인). `canUnitScout` 에 `u.moved`, `intro.scout` ko/en, rules.md, 정찰 시험 수정. 화면 동작은 전과 같음. 검증: test.js 282 통과·실패 0(건너뜀 23), 전체 `check.js` 실행한 28건 모두 SAME(999초). DIFF 7은 숨긴 춘천이 비교에서 빠져 기준선에만 남은 것. **기준선은 다시 저장하지 않음**(버전 표기는 21). 아래 v13 기록의 "이동 뒤 정찰 가능"은 옛 내용
 
+## 휴대폰 가로 전용 (2026-12-03)
+- 터치 + 폭 600px 이하 세로 화면은 #rotate-gate 안내가 덮음 (index.html, style.css, strings rotate.*). 처음 목표였던 '390px 세로'는 사용자 결정으로 대체.
+- 사선 뷰는 화면 크기와 무관하게 사진풍 테마가 기본 (ui.js autoTheme). 저장된 테마 선택이 있으면 그것을 따름.
+- 확인: 헤드리스 390x844 안내, 844x390 전투 화면. 실제 휴대폰·터치·성능·테스트 미확인.
+
 ## 사선 에셋 적용 (2026-12-03, 미커밋)
 - assets/oblique/ 건물 6·나무 6·병사 4(infantry_d 는 앞모습이라 미사용). 원본 assets/_raw/oblique/, 프롬프트 docs/oblique/asset-prompts.md.
 - js/view.js PROPS(크기·흩뜨림·startZoom·squads), ui.js buildBoard(장식 배치)·richUnitParts(방어 보병 분대)·startZoomOnOwn, rich-map.js drawDirtTown(네모 도심 사진 대신 흙바닥·흙길). 끄기 ?props=0 (장식·흙바닥·분대·시작 확대 모두).
