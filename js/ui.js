@@ -732,7 +732,7 @@
     const deg = richBaseDeg(side) + (opts.angle || 0);   // 공격 측은 180도 + 임시 회전각 (art.flipFacing 이면 방어 측)
     const rot = deg ? ` transform="rotate(${+deg.toFixed(2)} 20 20)"` : '';
     const US = PROPS.on && q < 1 && PROPS.unitScale[GAME_CONFIG.SCENARIO_ID];
-    const us = US ? (type === 'infantry' || type === 'recon' ? US.soldier : US.other) : 1;
+    const us = US ? (US[type] || (type === 'infantry' || type === 'recon' ? US.soldier : US.other)) : 1;
     const shrink = (s, fy) => (us === 1 ? s : `<g transform="translate(20 ${fy}) scale(${us}) translate(-20 -${fy})">${s}</g>`);   // (20, fy) 를 고정점으로 줄임
     if (opts.soldiers) {   // 참호 안: 군인 낱장 3개를 통로 모양대로 (링은 줄여서 표시용으로만)
       const f = w / im.w, k = opts.soldiers.k / (usc && usc !== 1 ? usc : 1), bd = richBaseDeg(side);   // 낱장 크기는 통로 폭 기준이라 전체 배율의 영향을 받지 않게
@@ -745,7 +745,8 @@
       body += `<g data-sold="1" filter="url(#${opts.done ? 'rich-shadow-dim' : 'rich-shadow'})">${sg}</g>`;
     } else if (PROPS.on && VIEW.squash < 1 && ((PROPS.squads[GAME_CONFIG.SCENARIO_ID] || {})[`${side}:${type}`])) {   // 사선 분대: 낱장을 발 위치에 맞춰 세움 (회전 없음)
       const sg = PROPS.squads[GAME_CONFIG.SCENARIO_ID][`${side}:${type}`].map(([name, sh, x, y]) => `<image href="assets/oblique/${name}.png" x="${x - 20}" y="${(y - sh).toFixed(2)}" width="40" height="${sh}" preserveAspectRatio="xMidYMax meet"/>`).join('');
-      body += `<g filter="url(#${opts.done ? 'rich-shadow-dim' : 'rich-shadow'})">${shrink(sg, 31)}</g>`;
+      const flip = opts.flip && (PROPS.faceCenter[GAME_CONFIG.SCENARIO_ID] || []).includes(side);
+      body += `<g filter="url(#${opts.done ? 'rich-shadow-dim' : 'rich-shadow'})">${flip ? `<g transform="translate(40 0) scale(-1 1)">${shrink(sg, 31)}</g>` : shrink(sg, 31)}</g>`;
     } else body += `<g filter="url(#${opts.done ? 'rich-shadow-dim' : 'rich-shadow'})">${shrink(`<image href="${esc(im.src)}" x="${(20 - w / 2).toFixed(2)}" y="${(20 - h / 2).toFixed(2)}" width="${w.toFixed(2)}" height="${h.toFixed(2)}" preserveAspectRatio="none"${rot}/>`, 20)}</g>`;
     const B = RU.badge, txt = t('unit.' + type + '.badge');
     const bh = B.h * CS, bw = Math.max(bh, (B.charW * [...txt].length + 2 * B.pad) * CS);
@@ -1310,7 +1311,7 @@
     }
     const coolHtml = concHtml + suppHtml + (cool ? `<div class="cool-badge" aria-hidden="true"><span>${esc(t('cool.badge', { n: cool }))}</span></div>${u.type === 'artillery' ? '<div class="cool-smoke" aria-hidden="true"><i></i><i></i><i></i></div>' : ''}` : '');
     if (rich.on) {   // 그림 층 + 맨 위 층(배지·체력·완료): 아래 칸 유닛 그림이 위 칸 배지를 덮지 않게
-      const L = richUnitLook(u), p = richUnitParts(u.side, u.type, { hp: u.hp, selected, done, angle: rich.angle.get(u.id) || 0, exposed: !!L.ring, soldiers: soldierLayout(u) });
+      const L = richUnitLook(u), p = richUnitParts(u.side, u.type, { hp: u.hp, selected, done, angle: rich.angle.get(u.id) || 0, exposed: !!L.ring, soldiers: soldierLayout(u), flip: u.c < N / 2 });
       return `<div class="unit ${u.side} rich${spent ? ' act-spent' : ''}"><div class="ul" data-r="${p.R}"${L === LOOK0 ? '' : ` style="${lookStyle(L, p.R)}"`}>${richSvg(p.body, `role="img" aria-label="${esc(label)}"`)}</div></div>${coverOverlayHtml(u, L)}<div class="unit-top">${richSvg(p.top)}</div>${coolHtml}`;
     }
     return `<div class="unit ${u.side}${spent ? ' act-spent' : ''}">${unitSvg(u.side, u.type, { hp: u.hp, selected, done, label })}</div>${coolHtml}`;

@@ -19,9 +19,17 @@ const VIEW = {
 const PROPS = {
   townGround: 'assets/terrain/ground_base.jpg',   // 마을 바닥 흙 질감
   // 분대를 낱장 3명으로 세워 그림 (지도 사진풍 테마만). 키 = 시나리오 → '진영:병종'. 값 = [파일, 키(40 = 칸 너비), 발 x, 발 y], 뒤 → 앞 순서
-  squads: { hostomel: { 'def:infantry': [['infantry_a', 29, 21, 29], ['infantry_b', 23, 10, 37], ['infantry_c', 23.5, 30, 37]] } },
+  squads: { hostomel: { 'def:infantry': [['infantry_a', 29, 21, 29], ['infantry_b', 23, 10, 37], ['infantry_c', 23.5, 30, 37]],
+    'att:infantry': [['ru_infantry_a', 28, 21, 29], ['ru_infantry_b', 23, 10, 37], ['ru_infantry_c', 24, 30, 37]],
+    'att:recon': [['ru_recon', 27, 20, 35]],
+    'att:mortar': [['ru_mortar', 30, 20, 36]],
+    'att:armor': [['ru_armor', 32, 20, 35]], 'att:artillery': [['ru_artillery', 30, 20, 35]],
+    'def:signal': [['ua_signal', 29, 20, 35]], 'def:antitank': [['ua_antitank', 30, 20, 35]], 'def:artillery': [['ua_artillery', 30, 20, 35]],
+    'att:antitank': [['ru_antitank', 30, 20, 35]], 'att:signal': [['ru_signal', 32, 20, 35]], 'def:armor': [['ua_armor', 32, 20, 35]] } },
+  // 왼쪽을 향해 그린 분대: 지도 왼쪽 절반에서는 좌우로 뒤집어 가운데를 보게 함. 시나리오 → 진영
+  faceCenter: { hostomel: ['att'] },
   // 유닛 그림만 줄여 건물과 크기를 맞춤 (링·배지·체력 막대는 그대로). soldier = 보병·정찰, other = 그 밖의 장비
-  unitScale: { hostomel: { soldier: 0.62, other: 0.78 } },
+  unitScale: { hostomel: { soldier: 0.62, other: 0.78, mortar: 0.7, signal: 0.62, antitank: 0.72, artillery: 0.9, armor: 0.9 } },   // 병종 이름 값이 있으면 그것이 우선
   big: 1.3,     // 건물 그림 너비에 곱함 (한 칸 걸러 큰 건물)
   small: 0.9,   // 사이 칸의 작은 집 (덤불과 함께)
   jitter: [0.12, 0.1],   // 칸마다 어긋나는 폭: [좌우, 위아래] (칸 너비 비율)

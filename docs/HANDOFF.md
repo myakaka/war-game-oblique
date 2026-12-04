@@ -1,3 +1,12 @@
+# 사선 병사·장비 그림 (2026-12-05, 화면만)
+
+- 양 진영 전 병종의 사선 그림(assets/oblique/ru_*, ua_*, 우크라이나 보병은 infantry_a~c). 호스토멜에만 연결: `js/view.js` PROPS.squads(진영:병종)·unitScale(병종별)·faceCenter(지도 왼쪽 절반의 공격군 좌우 뒤집기). `js/ui.js` richUnitParts opts.flip.
+- 프롬프트: docs/oblique/image-prompts-soldiers.md, image-prompts-equipment.md.
+- 확인: PC 화면 캡처만. 이동 연출 중에는 뒤집기 전 방향. 휴대폰·테스트 미확인.
+- 다음: 수평 전개(우글레다르 → 대칭 전장 → 소형 전장), 전장마다 배치를 같이 보며. 그림만, 규칙·지형 불변.
+
+---
+
 # 호스토멜 사선판 2판째 (2026-12-05, 같은 조건)
 
 - 결과: **방어(사람) 승, 12라운드 버팀.** 생존 방어 8/14 · 공격 11/14. 두 판 1:1.
