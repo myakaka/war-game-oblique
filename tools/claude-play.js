@@ -47,7 +47,7 @@
     const n = size(), sc = SCENARIOS.find((x) => x.id === GAME_CONFIG.SCENARIO_ID);
     const rows = (sc.map || []).map((row, r) => String(r).padStart(2) + ' ' + [...row].join(' '));
     const cover = Object.entries(sc.coverCells || {}).map(([k, v]) => `${k} ${v.skin}${v.rotation ? ' ' + v.rotation : ''}`);
-    const objs = GAME_CONFIG.OBJECTIVES.map((o) => `${o.id}: ${(o.cells || [o.pos]).map((p) => Array.isArray(p) ? p.join(',') : `${p.r},${p.c}`).join(' ')}`);
+    const objs = GAME_CONFIG.OBJECTIVES.map((o) => `${o.id}: ${(o.cells || [o]).map((p) => `${p.r},${p.c}`).join(' ')}`);
     return [`${n}x${n}  kinds on board: ${[...new Set(cells().map(terKey))].join(' ')}`, ...rows, 'cover: ' + cover.join(' / '), 'objectives: ' + objs.join(' / ')].join('\n');
   }
 
