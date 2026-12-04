@@ -20,6 +20,8 @@ const PROPS = {
   townGround: 'assets/terrain/ground_base.jpg',   // 마을 바닥 흙 질감
   // 분대를 낱장 3명으로 세워 그림 (지도 사진풍 테마만). 키 = 시나리오 → '진영:병종'. 값 = [파일, 키(40 = 칸 너비), 발 x, 발 y], 뒤 → 앞 순서
   squads: { hostomel: { 'def:infantry': [['infantry_a', 29, 21, 29], ['infantry_b', 23, 10, 37], ['infantry_c', 23.5, 30, 37]] } },
+  // 유닛 그림만 줄여 건물과 크기를 맞춤 (링·배지·체력 막대는 그대로). soldier = 보병·정찰, other = 그 밖의 장비
+  unitScale: { hostomel: { soldier: 0.62, other: 0.78 } },
   big: 1.3,     // 건물 그림 너비에 곱함 (한 칸 걸러 큰 건물)
   small: 0.9,   // 사이 칸의 작은 집 (덤불과 함께)
   jitter: [0.12, 0.1],   // 칸마다 어긋나는 폭: [좌우, 위아래] (칸 너비 비율)
