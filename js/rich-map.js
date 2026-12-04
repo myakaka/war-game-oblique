@@ -597,6 +597,7 @@ const RICH_MAP = (() => {
 
     // 6b. 줄·자국 장식 (art.decor: 방풍림·흙길·포격 자국. 규칙과 무관한 바탕 그림이라 유닛·선택·거점 표시보다 아래층)
     for (const d of o.art.decor || []) {
+      if (o.noStrip && o.noStrip.includes(d.src)) continue;
       const im = decorImg[d.src];
       if (!im) continue;
       if (d.type === 'strip') {

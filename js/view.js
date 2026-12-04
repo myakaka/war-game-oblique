@@ -51,6 +51,17 @@ const PROPS = {
   trees: [[0.04, 0.3], [0.52, 0.2], [0.28, 0]],   // 숲 한 칸의 나무 자리 [왼쪽, 바닥에서] (칸 너비 비율, 뒤 → 앞 순서)
 };
 
+/* 우글레다르 (파괴된 탄광 마을). 병사·장비는 호스토멜과 같은 그림을 진영 id(ua·ru)로 연결. 지형·규칙과 무관한 장식 */
+PROPS.squads.vuhledar = Object.fromEntries(Object.entries(PROPS.squads.hostomel).map(([k, v]) => [k.replace('def:', 'ua:').replace('att:', 'ru:'), v]));
+Object.assign(PROPS.squads.vuhledar, { 'ua:recon': [['ua_recon', 27, 20, 35]], 'ua:mortar': [['ua_mortar', 30, 20, 36]] });
+PROPS.unitScale.vuhledar = PROPS.unitScale.hostomel;
+PROPS.vuhledar = { city: [['building_e', 0.95], ['building_f', 0.95]], forest: PROPS.hostomel.forest };
+PROPS.landmarks.vuhledar = [['apartment_ruin_a', 13, 8, 2.1], ['apartment_ruin_b', 13, 5, 1.45], ['headframe', 1, 1, 1.4]];
+PROPS.openCells = { vuhledar: [[12, 6], [12, 7], [13, 6], [13, 7]] };   // 건물을 세우지 않는 마을 칸 (거점의 유닛이 가려지지 않게): 낮은 덤불만
+PROPS.covers.vuhledar = { ...PROPS.covers.hostomel, ditch: { turn: true, ns: 0.35, ew: 0.95 } };
+PROPS.bushRows = { vuhledar: [[5, 11], [5, 12], [5, 13], [5, 14]] };   // 평지의 방풍림 장식 자리: 숲으로 보이지 않게 낮은 덤불만
+PROPS.noStrip = { vuhledar: ['assets/vuhledar/windbreak.webp'] };       // 세운 나무가 대신하는 평면 띠 그림
+
 const cellHeight = (cell, squash = VIEW.squash) => Math.round(cell * squash);
 /** 실제 압축 비율 (칸 높이를 정수 px 로 맞춘 뒤의 값) */
 const viewRatio = (cell) => (cell > 0 ? cellHeight(cell) / cell : VIEW.squash);

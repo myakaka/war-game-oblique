@@ -656,6 +656,7 @@
     if (key === rich.bgKey || size <= 0) return;
     rich.bgKey = key;
     const po = {
+      noStrip: PROPS.on && VIEW.squash < 1 ? (PROPS.noStrip || {})[GAME_CONFIG.SCENARIO_ID] : null,
       town, n: N, noCover: !!(PROPS.on && VIEW.squash < 1 && PROPS.covers[GAME_CONFIG.SCENARIO_ID]), size, art: scenArt(), img: richImg(), keyAt: (r, c) => terrainAt(r, c).key,
       runways: (GAME_CONFIG.OVERLAYS || []).filter((o) => o.kind === 'runway'),
       seed: [...GAME_CONFIG.SCENARIO_ID].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7),
@@ -1020,7 +1021,11 @@
           el.lastChild.insertAdjacentHTML('beforebegin', `<img class="prop prop-cover" src="assets/oblique/cover_${cell.skin}${d.turn ? (ns ? '_ns' : '_ew') : ''}.png" style="width:${w * 100}%;left:${left * 100}%;bottom:calc(var(--cell) * ${bottom})${ns && rot === 270 ? ';transform:scaleX(-1)' : ''}" alt="" draggable="false">`);
         }
       }
-      if (art && !covered) {
+      if (oblique && ((PROPS.bushRows || {})[GAME_CONFIG.SCENARIO_ID] || []).some(([br, bc]) => br === r && bc === c)) {
+        for (const [x, y] of [[0.02, 0.1], [0.34, 0.04], [0.64, 0.12]]) el.lastChild.insertAdjacentHTML('beforebegin', `<img class="prop prop-forest" src="assets/oblique/tree_e.png" style="width:38%;left:${x * 100}%;bottom:calc(var(--cell) * ${y})" alt="" draggable="false">`);
+      }
+      const open = ((PROPS.openCells || {})[GAME_CONFIG.SCENARIO_ID] || []).some(([or, oc]) => or === r && oc === c);
+      if (art && !covered && !open) {
         const key = terrainAt(r, c).key, j = (n) => (((r * 73856093) ^ (c * 19349663) ^ (n * 83492791)) >>> 0) % 1000 / 1000 - 0.5;   // 칸마다 고정된 -0.5~0.5
         const put = (name, w, left, bottom) => el.lastChild.insertAdjacentHTML('beforebegin', `<img class="prop prop-${name.startsWith('tree') ? 'forest' : key}" src="assets/oblique/${name}.png" style="width:${w * 100}%;left:${left * 100}%;bottom:calc(var(--cell) * ${bottom.toFixed(3)})" alt="" draggable="false">`);
         if (key === 'forest') PROPS.trees.forEach(([x, y], k) => {   // 숲: 세 그루
