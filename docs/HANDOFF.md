@@ -31,6 +31,12 @@
 
 - **v22(11-29):** 통신은 이동과 정찰 중 하나만(원래 규칙, 사용자 확인). `canUnitScout` 에 `u.moved`, `intro.scout` ko/en, rules.md, 정찰 시험 수정. 화면 동작은 전과 같음. 검증: test.js 282 통과·실패 0(건너뜀 23), 전체 `check.js` 실행한 28건 모두 SAME(999초). DIFF 7은 숨긴 춘천이 비교에서 빠져 기준선에만 남은 것. **기준선은 다시 저장하지 않음**(버전 표기는 21). 아래 v13 기록의 "이동 뒤 정찰 가능"은 옛 내용
 
+## 호스토멜 사선 그림 (2026-12-04, 화면만)
+- 시설·엄폐물 사선 그림, 콘크리트·흙길 질감, 바닥 흔적, 공항 소품을 넣음. 강은 곡선을 빼고 원래 칸 단위 물 그림으로 되돌림.
+- 위치·크기: `js/view.js` PROPS.landmarks/covers. 바닥 질감·흔적: `hostomel.js` art.airfield.tex/decals, `rich-map.js` drawAirfield/drawApron.
+- 시트 자르기: `tools/cut-sheet.py`(2·3차 소품·흔적 시트는 4x2 칸 자르기). 원본은 `assets/_raw/oblique/`. 프롬프트: `docs/oblique/image-prompts-map.md`.
+- PC 화면만 확인. 휴대폰, `?squash=1`/`?props=0`, 테스트는 미확인. `plane_parked` 미사용.
+
 ## 휴대폰 가로 전용 (2026-12-03)
 - 터치 + 폭 600px 이하 세로 화면은 #rotate-gate 안내가 덮음 (index.html, style.css, strings rotate.*). 처음 목표였던 '390px 세로'는 사용자 결정으로 대체.
 - 사선 뷰는 화면 크기와 무관하게 사진풍 테마가 기본 (ui.js autoTheme). 저장된 테마 선택이 있으면 그것을 따름.

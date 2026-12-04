@@ -26,6 +26,16 @@ const PROPS = {
   startZoom: 1.8,   // 전투 시작 때 내 부대를 가운데 두고 확대 (1 = 전체 보기)
   on: !(typeof location !== 'undefined' && /[?&]props=0(&|$)/.test(location.search)),
   // [파일 이름, 칸 너비에 대한 그림 너비]. 칸 좌표로 골라 판마다 같은 모습
+  // 큰 시설 (칸에 세워 그림): [파일, 행, 왼쪽 열, 너비(칸)]. 그 칸들에는 일반 건물을 그리지 않음
+  landmarks: { hostomel: [['hangar_arch', 6, 8, 2.4], ['hangar_damaged', 10, 9, 2.3], ['control_tower', 9, 12, 0.65], ['barracks_long', 10, 12, 2.4],
+    ['barracks_long', 12, 13, 2.4], ['fuel_tanks', 13, 13, 0.9], ['plane_wreck', 10, 7, 2],
+      // 공항 소품: 낮고 가는 장식 (게임 효과 없음)
+      ['windsock', 2, 8, 0.5], ['approach_light', 1, 6, 0.75], ['approach_light', 14, 6, 0.75], ['floodlight', 8, 7, 0.45], ['floodlight', 12, 9, 0.45],
+      ['radar', 8, 12, 0.75], ['guard_booth', 11, 11, 0.9], ['pole', 14, 12, 0.3], ['pole', 11, 15, 0.3],
+      ['fence_ew', 8, 13, 1], ['fence_ew', 8, 14, 1], ['fence_ns', 9, 15, 0.3], ['fence_ns', 10, 15, 0.3]] },
+  // 사선 엄폐물: 종류 → 너비(칸). turn = 방향별 그림 (_ns: 동·서향, _ew: 남·북향). 이 목록이 있는 시나리오는 평면 엄폐물 그림을 그리지 않음
+  covers: { hostomel: { sandbag: { turn: true, ns: 0.38, ew: 0.95 }, wall: { turn: true, ns: 0.36, ew: 0.98 }, wreck: { turn: true, ns: 0.34, ew: 0.8 },
+    rock: { w: 0.78 }, crater: { w: 0.85 }, rubble: { w: 0.82 }, bush: { w: 0.8 } } },
   hostomel: { city: [['building_a', 0.95], ['building_b', 0.78], ['building_c', 1], ['building_d', 1], ['building_e', 0.95], ['building_f', 0.95]],
     forest: [['tree_a', 0.28], ['tree_b', 0.36], ['tree_c', 0.62], ['tree_d', 0.4], ['tree_e', 0.42], ['tree_f', 0.32]] },
   trees: [[0.04, 0.3], [0.52, 0.2], [0.28, 0]],   // 숲 한 칸의 나무 자리 [왼쪽, 바닥에서] (칸 너비 비율, 뒤 → 앞 순서)

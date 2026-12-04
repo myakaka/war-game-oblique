@@ -656,7 +656,7 @@
     if (key === rich.bgKey || size <= 0) return;
     rich.bgKey = key;
     const po = {
-      town, n: N, size, art: scenArt(), img: richImg(), keyAt: (r, c) => terrainAt(r, c).key,
+      town, n: N, noCover: !!(PROPS.on && VIEW.squash < 1 && PROPS.covers[GAME_CONFIG.SCENARIO_ID]), size, art: scenArt(), img: richImg(), keyAt: (r, c) => terrainAt(r, c).key,
       runways: (GAME_CONFIG.OVERLAYS || []).filter((o) => o.kind === 'runway'),
       seed: [...GAME_CONFIG.SCENARIO_ID].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7),
     };
@@ -1000,7 +1000,23 @@
       el.innerHTML = terrainSvg(terrainAt(r, c).key, r, c, 'ter ter-' + terrainAt(r, c).key, true) + '<div class="dyn"></div>';   // 지형(+장식 표식)은 시야와 무관하게 항상 그림
       // Pointer Events: 터치와 마우스를 이벤트마다 구분 (하이브리드 기기). 호버는 마우스(펜)일 때만
       const art = PROPS.on && VIEW.squash < 1 && ((PROPS[GAME_CONFIG.SCENARIO_ID] || {})[terrainAt(r, c).key]);   // 사선 에셋 (js/view.js PROPS)
-      if (art) {
+      const oblique = PROPS.on && VIEW.squash < 1;
+      const marks = (oblique && PROPS.landmarks[GAME_CONFIG.SCENARIO_ID]) || [];
+      const covered = marks.some(([, mr, mc, w]) => (mr === r || (w >= 2 && mr === r + 1)) && c >= mc && c < mc + Math.round(w));   // 큰 시설이 덮는 칸
+      for (const [name, mr, mc, w] of marks) {
+        if (mr === r && mc === c) el.lastChild.insertAdjacentHTML('beforebegin', `<img class="prop prop-mark" src="assets/oblique/${name}.png" style="width:${w * 100}%;left:${w < 1 ? (1 - w) * 50 : 0}%" alt="" draggable="false">`);
+      }
+      const CV = oblique && PROPS.covers[GAME_CONFIG.SCENARIO_ID];
+      if (CV && terrainAt(r, c).key === 'cover') {
+        const cell = ((scenArt().cover || {}).cells || {})[`${r},${c}`], d = cell && CV[cell.skin];
+        if (d) {
+          const rot = cell.rotation || 0, ns = d.turn && (rot === 90 || rot === 270), w = d.turn ? (ns ? d.ns : d.ew) : d.w;
+          const left = ns ? (rot === 90 ? 1 - w - 0.02 : 0.02) : (1 - w) / 2;   // 세로 엄폐물은 정면 쪽 가장자리에 (가운데 유닛을 덜 가림)
+          const bottom = d.turn && !ns ? (rot === 0 ? 0.38 : 0.02) : 0.05;      // 가로 엄폐물은 북향이면 칸 뒤쪽
+          el.lastChild.insertAdjacentHTML('beforebegin', `<img class="prop prop-cover" src="assets/oblique/cover_${cell.skin}${d.turn ? (ns ? '_ns' : '_ew') : ''}.png" style="width:${w * 100}%;left:${left * 100}%;bottom:calc(var(--cell) * ${bottom})${ns && rot === 270 ? ';transform:scaleX(-1)' : ''}" alt="" draggable="false">`);
+        }
+      }
+      if (art && !covered) {
         const key = terrainAt(r, c).key, j = (n) => (((r * 73856093) ^ (c * 19349663) ^ (n * 83492791)) >>> 0) % 1000 / 1000 - 0.5;   // 칸마다 고정된 -0.5~0.5
         const put = (name, w, left, bottom) => el.lastChild.insertAdjacentHTML('beforebegin', `<img class="prop prop-${name.startsWith('tree') ? 'forest' : key}" src="assets/oblique/${name}.png" style="width:${w * 100}%;left:${left * 100}%;bottom:calc(var(--cell) * ${bottom.toFixed(3)})" alt="" draggable="false">`);
         if (key === 'forest') PROPS.trees.forEach(([x, y], k) => {   // 숲: 세 그루

@@ -314,8 +314,43 @@ const RICH_MAP = (() => {
     ctx.save(); ctx.globalAlpha = 0.95; ctx.drawImage(layer, 0, 0); ctx.restore();
   }
 
+  /** 포장면 풍화: 사각 구역 안에만 입자·얼룩·균열, 가장자리엔 흙과 풀이 파고듦. 장식, 시드 고정 */
+  function weather(ctx, P, rnd, x, y, w, h, textured) {
+    const area = (w * h) / (P * P), blot = (bx, by, rad, color) => {
+      const g = ctx.createRadialGradient(bx, by, 0, bx, by, rad);
+      g.addColorStop(0, color); g.addColorStop(1, color.replace(/[\d.]+\)$/, '0)'));
+      ctx.fillStyle = g; ctx.fillRect(bx - rad, by - rad, rad * 2, rad * 2);
+    };
+    ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+    for (let i = 0; i < area * (textured ? 2 : 7); i++) blot(x + rnd() * w, y + rnd() * h, (0.08 + rnd() * 0.34) * P, rnd() < 0.7 ? `rgba(38,34,26,${0.08 + rnd() * 0.2})` : `rgba(190,182,160,${0.06 + rnd() * 0.12})`);
+    const dot = Math.max(1, 0.016 * P);
+    for (let i = 0; i < (textured ? 0 : area * 420); i++) { ctx.fillStyle = rnd() < 0.6 ? 'rgba(30,28,22,0.3)' : 'rgba(205,198,178,0.22)'; ctx.fillRect(x + rnd() * w, y + rnd() * h, dot, dot); }
+    ctx.strokeStyle = 'rgba(32,28,20,0.45)'; ctx.lineWidth = Math.max(1, 0.01 * P);
+    for (let i = 0; i < (textured ? 0 : area * 1.4); i++) {   // 균열
+      let cx = x + rnd() * w, cy = y + rnd() * h, a = rnd() * Math.PI * 2;
+      ctx.beginPath(); ctx.moveTo(cx, cy);
+      for (let k = 0; k < 5; k++) { a += (rnd() - 0.5) * 1.3; cx += Math.cos(a) * 0.08 * P; cy += Math.sin(a) * 0.08 * P; ctx.lineTo(cx, cy); }
+      ctx.stroke();
+    }
+    ctx.restore();
+    const edge = (ex, ey, len, vertical) => {
+      for (let d = 0; d < len; d += 0.07 * P) {
+        const px = vertical ? ex : ex + d, py = vertical ? ey + d : ey;
+        blot(px + (rnd() - 0.5) * 0.08 * P, py + (rnd() - 0.5) * 0.08 * P, (0.03 + rnd() * rnd() * 0.12) * P, rnd() < 0.6 ? 'rgba(70,76,38,0.85)' : 'rgba(104,88,56,0.8)');
+      }
+    };
+    edge(x, y, w, false); edge(x, y + h, w, false); edge(x, y, h, true); edge(x + w, y, h, true);
+  }
+
+  /** 그림을 폭 w(px) 간격으로 반복하는 무늬, (x, y) 에서 시작 */
+  function tiled(ctx, img, w, x, y) {
+    const p = ctx.createPattern(img, 'repeat'), s = w / (img.naturalWidth || img.width);
+    p.setTransform(new DOMMatrix([s, 0, 0, s, x, y]));
+    return p;
+  }
+
   /** 공항 포장: 콘크리트 활주로 + 나란한 유도로 + 연결로. 장식만 (칸 지형·규칙과 무관), 시드 고정 */
-  function drawAirfield(ctx, af, runways, cellPx, rnd) {
+  function drawAirfield(ctx, af, runways, cellPx, rnd, tex) {
     const P = cellPx;
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     const curve = (pts, w, color) => {   // 칸 좌표 점들을 부드럽게 잇는 줄
@@ -325,7 +360,14 @@ const RICH_MAP = (() => {
       ctx.lineTo(e[0] * P, e[1] * P);
       ctx.strokeStyle = color; ctx.lineWidth = w * P; ctx.stroke();
     };
-    for (const road of af.roads || []) { curve(road.pts, road.w + 0.12, 'rgba(120,100,64,0.35)'); curve(road.pts, road.w, '#9a8660'); }
+    for (const road of af.roads || []) {   // 흙길: 번진 갓길 → 다져진 흙 → 바퀴 자국 사이 풀
+      ctx.save();
+      if ('filter' in ctx) ctx.filter = `blur(${Math.max(0.5, 0.02 * P)}px)`;
+      curve(road.pts, road.w + 0.16, 'rgba(120,100,64,0.4)'); curve(road.pts, road.w, tex.dirt ? tiled(ctx, tex.dirt, 2.2 * P, 0, 0) : 'rgba(154,132,92,0.92)');
+      if (tex.dirt) curve(road.pts, road.w, 'rgba(190,160,100,0.2)');
+      curve(road.pts, road.w * 0.72, 'rgba(104,84,56,0.5)'); curve(road.pts, road.w * 0.3, 'rgba(138,126,80,0.8)');
+      ctx.restore();
+    }
     if (af.river) {
       curve(af.river, 1.45, 'rgba(52,66,36,0.55)'); curve(af.river, 1.1, 'rgba(110,104,72,0.9)');
       curve(af.river, 0.85, '#3f5f58'); curve(af.river, 0.45, '#4b6f69');
@@ -347,15 +389,17 @@ const RICH_MAP = (() => {
       };
       ctx.lineCap = 'round'; ctx.lineJoin = 'round';
       ctx.strokeStyle = 'rgba(96,88,66,0.55)'; ctx.lineWidth = TW + 0.1 * P; taxi();
-      ctx.strokeStyle = '#a9a48f'; ctx.lineWidth = TW; taxi();
-      ctx.strokeStyle = 'rgba(214,180,70,0.55)'; ctx.lineWidth = Math.max(1, 0.025 * P); taxi();   // 노란 유도선
+      ctx.strokeStyle = tex.concrete ? tiled(ctx, tex.concrete, 1.44 * P, tx - TW / 2, 0) : '#77746a'; ctx.lineWidth = TW; taxi();
+      if (tex.concrete) { ctx.strokeStyle = 'rgba(30,28,20,0.14)'; taxi(); }
+      ctx.strokeStyle = 'rgba(190,156,62,0.5)'; ctx.lineWidth = Math.max(1, 0.025 * P); taxi();   // 노란 유도선
       // 활주로 본체
       ctx.fillStyle = 'rgba(96,88,66,0.6)';
       ctx.fillRect(cx - W / 2 - 0.05 * P, y0 - 0.05 * P, W + 0.1 * P, y1 - y0 + 0.1 * P);
-      ctx.fillStyle = '#b3ae9b';
+      ctx.fillStyle = tex.concrete ? tiled(ctx, tex.concrete, 2 * W, cx - W / 2, y0) : '#7d7a70';
       ctx.fillRect(cx - W / 2, y0, W, y1 - y0);
+      if (tex.concrete) { ctx.fillStyle = 'rgba(30,28,20,0.12)'; ctx.fillRect(cx - W / 2, y0, W, y1 - y0); }
       // 콘크리트 판 이음새·판마다 다른 밝기
-      for (let y = y0; y < y1 - 1; y += 0.5 * P) {
+      for (let y = y0; !tex.concrete && y < y1 - 1; y += 0.5 * P) {
         const h = Math.min(0.5 * P, y1 - y);
         for (let k = 0; k < 2; k++) {
           const v = rnd() - 0.5;
@@ -365,13 +409,14 @@ const RICH_MAP = (() => {
         ctx.fillStyle = 'rgba(70,64,50,0.28)';
         ctx.fillRect(cx - W / 2, y, W, Math.max(1, 0.012 * P));
       }
+      weather(ctx, P, rnd, cx - W / 2, y0, W, y1 - y0, !!tex.concrete);
       // 타이어 자국 (양 끝 착지 구역)
-      ctx.fillStyle = 'rgba(40,36,30,0.10)';
+      ctx.fillStyle = 'rgba(18,16,12,0.17)';
       for (const [from, dir] of [[y0 + 0.9 * P, 1], [y1 - 0.9 * P, -1]]) {
         for (let i = 0; i < 26; i++) ctx.fillRect(cx + (rnd() - 0.5) * 0.34 * P, from + dir * rnd() * 2.2 * P, 0.03 * P, (0.2 + rnd() * 0.5) * P);
       }
       // 표지: 가장자리 선, 중앙 점선, 끝 줄무늬
-      ctx.fillStyle = 'rgba(240,238,226,0.85)';
+      ctx.fillStyle = 'rgba(214,210,196,0.62)';
       const edge = Math.max(1, 0.025 * P);
       for (const x of [cx - W / 2 + 0.05 * P, cx + W / 2 - 0.05 * P - edge]) ctx.fillRect(x, y0 + 0.05 * P, edge, y1 - y0 - 0.1 * P);
       for (let y = y0 + 1.1 * P; y < y1 - 1.1 * P; y += 0.7 * P) ctx.fillRect(cx - 0.025 * P, y, 0.05 * P, 0.38 * P);
@@ -385,16 +430,23 @@ const RICH_MAP = (() => {
   }
 
   /** 계류장: 콘크리트 바닥 + 판 이음새 + 주기선 */
-  function drawApron(ctx, a, P) {
+  function drawApron(ctx, a, P, rnd, concrete) {
     ctx.fillStyle = 'rgba(96,88,66,0.6)';
     ctx.fillRect((a.x - 0.05) * P, (a.y - 0.05) * P, (a.w + 0.1) * P, (a.h + 0.1) * P);
-    ctx.fillStyle = '#aaa590';
+    ctx.fillStyle = concrete ? tiled(ctx, concrete, 2 * P, a.x * P, a.y * P) : '#7a776d';
     ctx.fillRect(a.x * P, a.y * P, a.w * P, a.h * P);
-    ctx.fillStyle = 'rgba(70,64,50,0.3)';
+    if (concrete) { ctx.fillStyle = 'rgba(30,28,20,0.12)'; ctx.fillRect(a.x * P, a.y * P, a.w * P, a.h * P); }
+    for (let y = a.y; !concrete && y < a.y + a.h - 0.01; y += 0.5) for (let x = a.x; x < a.x + a.w - 0.01; x += 0.5) {   // 판마다 다른 밝기
+      const v = rnd() - 0.5;
+      ctx.fillStyle = v > 0 ? `rgba(225,218,196,${v * 0.2})` : `rgba(30,26,18,${-v * 0.24})`;
+      ctx.fillRect(x * P, y * P, Math.min(0.5, a.x + a.w - x) * P, Math.min(0.5, a.y + a.h - y) * P);
+    }
+    weather(ctx, P, rnd, a.x * P, a.y * P, a.w * P, a.h * P, !!concrete);
+    ctx.fillStyle = concrete ? 'rgba(0,0,0,0)' : 'rgba(70,64,50,0.3)';
     const joint = Math.max(1, 0.012 * P);
     for (let y = a.y; y < a.y + a.h; y += 0.5) ctx.fillRect(a.x * P, y * P, a.w * P, joint);
     for (let x = a.x + 0.5; x < a.x + a.w - 0.05; x += 0.5) ctx.fillRect(x * P, a.y * P, joint, a.h * P);
-    ctx.fillStyle = 'rgba(214,180,70,0.8)';
+    ctx.fillStyle = 'rgba(190,156,62,0.6)';
     for (const y of a.marks || []) ctx.fillRect((a.x + 0.1) * P, y * P, (a.w - 0.45) * P, Math.max(1, 0.03 * P));
   }
 
@@ -577,8 +629,15 @@ const RICH_MAP = (() => {
     }
 
     if (af) {
-      drawAirfield(ctx, af, o.runways || [], cellPx, prng((o.seed || 1) + 29));
-      if (af.apron) drawApron(ctx, af.apron, cellPx);
+      const atex = { concrete: decorImg[(af.tex || {}).concrete], dirt: decorImg[(af.tex || {}).dirt] };
+      drawAirfield(ctx, af, o.runways || [], cellPx, prng((o.seed || 1) + 29), atex);
+      if (af.apron) drawApron(ctx, af.apron, cellPx, prng((o.seed || 1) + 31), atex.concrete);
+      for (const [src, x, y, w, alpha] of af.decals || []) {
+        const im = decorImg[src];
+        if (!im) continue;
+        const pw = w * cellPx, ph = pw * (im.naturalHeight || im.height) / (im.naturalWidth || im.width);
+        ctx.save(); ctx.globalAlpha = alpha; ctx.drawImage(im, x * cellPx - pw / 2, y * cellPx - ph / 2, pw, ph); ctx.restore();
+      }
     }
 
     // 6c. 참호·엄폐물 그림 (art.trench / art.cover 가 있는 시나리오만). 규칙과 무관한 바탕 그림. 그림이 없으면 건너뜀 → 기호 표시가 남음
@@ -651,7 +710,8 @@ const RICH_MAP = (() => {
       const skins = ['crater', 'bush', 'sandbag'];
       const need = new Set(skins);   // 시나리오가 칸에 지정한 새 종류(바위·담장 등)도 그림이 있어야 그림으로 그림 (하나라도 없으면 기호 표시)
       for (const cell of Object.values(o.art.cover.cells || {})) if (cell.skin) need.add(cell.skin);
-      if ([...need].every((k) => decorImg[files[k]])) {
+      if (o.noCover) used.cover = true;   // 사선 뷰: 엄폐물은 칸에 세운 그림(ui.js)이 대신함
+      else if ([...need].every((k) => decorImg[files[k]])) {
         used.cover = true;
         for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
           if (key(r, c) !== 'cover') continue;
@@ -745,6 +805,7 @@ const RICH_MAP = (() => {
     }
     for (const v of art.groundPatches || []) if (v && v.src && !seen.has(v.src)) { seen.add(v.src); out.push({ kind: 'decor', key: v.src, src: v.src, optional: true }); }   // 땅 질감 섞기: 없으면 건너뜀
     for (const src of Object.values((art.decals && art.decals.files) || {})) if (!seen.has(src)) { seen.add(src); out.push({ kind: 'decor', key: src, src, optional: true }); }   // 전장 흔적: 없으면 건너뜀
+    if (art.airfield) for (const src of [...Object.values(art.airfield.tex || {}), ...(art.airfield.decals || []).map((d) => d[0])]) if (!seen.has(src)) { seen.add(src); out.push({ kind: 'decor', key: src, src, optional: true }); }   // 공항 바닥 질감·흔적
     if (art.wire && art.wire.file && !seen.has(art.wire.file)) { seen.add(art.wire.file); out.push({ kind: 'decor', key: art.wire.file, src: art.wire.file, optional: true }); }
     for (const grp of [art.trench, art.cover]) {   // 참호·엄폐물 그림 (참호전): 없으면 건너뛰고 기호 표시 (optional)
       for (const src of Object.values((grp && grp.files) || {})) if (!seen.has(src)) { seen.add(src); out.push({ kind: 'decor', key: src, src, optional: true }); }

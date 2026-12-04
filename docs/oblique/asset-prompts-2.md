@@ -57,3 +57,37 @@ Same camera, scale and lighting as the attached reference building.
 | `cover_bush.png` | 0.9 | `Subject: a patch of dense low bushes and tall grass.` |
 
 지금 호스토멜은 동·서향(`_ns`: 모래주머니·담장·바위 대용·부서진 차)과 북향 모래주머니 1칸(`cover_sandbag_ew`)이 있다. `_ns` 3장과 `cover_sandbag_ew` 가 먼저다.
+
+## 3차: 바닥 질감과 지도 꾸밈 (2026-12-04)
+공통 블록은 **쓰지 않는다**. 아래 프롬프트를 그대로 쓰고 `assets/oblique/` 에 저장한다.
+
+### 1. `tex_concrete.png` (필수: 활주로·유도로·계류장 바닥)
+```
+Seamless tileable texture of an old airfield concrete surface, seen straight from directly above (90 degrees, no perspective).
+Large weathered concrete slabs with thin dark expansion joints in a regular square grid, 4 by 4 slabs, hairline cracks,
+patched repairs, oil stains, faded dirt, small tufts of dry grass in a few joints. Muted desaturated grey with a slight warm tone.
+Flat even overcast light, no shadows, no objects, no painted markings, no text, no vignette. Edges must repeat perfectly. Square, 1024x1024.
+```
+
+### 2. `tex_dirt.png` (흙길)
+```
+Seamless tileable texture of compacted brown dirt road soil seen straight from directly above, small stones, dried mud, faint tyre prints,
+muted desaturated colors, flat even light, no grass patches, no objects, no vignette. Square, 1024x1024.
+```
+
+### 3. `decal_sheet.png` (바닥 흔적: 납작해서 엄폐물로 오해하지 않음)
+```
+Sprite sheet of 8 flat ground damage decals, each seen straight from directly above, arranged in a 4 by 2 grid with wide empty space between them,
+on a perfectly flat solid magenta #FF00FF background. Muted photorealistic colors, no drop shadows, no text.
+Row 1: shell impact hole in cracked concrete; larger bomb crater in concrete with broken slabs; black scorch mark; long black skid marks.
+Row 2: scattered small metal debris; spilled fuel stain; broken concrete chips; burnt grass patch.
+```
+
+### 4. `deco_sheet.png` (공항 분위기: 낮고 가는 것만, 게임 효과 없음)
+```
+Sprite sheet of 8 small airfield objects for a strategy game, arranged in a 4 by 2 grid with wide empty space between them.
+Camera: orthographic, tilted 37 degrees above the horizon, looking straight north. Soft overcast light from the upper left.
+Photorealistic, muted desaturated colors, Ukraine 2022. Perfectly flat solid magenta #FF00FF background, no ground base, no cast shadow, no text, no logos.
+Row 1: thin wire perimeter fence section running west to east; the same fence running north to south; orange-white windsock on a thin pole; rotating radar antenna on a small mast.
+Row 2: row of floodlight poles; wooden utility pole with wires cut; airfield approach light bar; small guard booth with a raised barrier.
+```

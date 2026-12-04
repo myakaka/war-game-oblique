@@ -135,9 +135,17 @@ SCENARIOS.push({
       weights: { scorch: 0.5, crater: 0.6, tracks: 1, debris: 1.2 }, alphas: { scorch: 0.5, crater: 0.6 }, soften: { scorch: 0.06, crater: 0.04 },
     },
     weather: { birds: [{ row: 3.8, n: 3, dir: 1, ms: 75000, delay: -52000 }, { row: 10.6, n: 2, dir: -1, ms: 110000, delay: -30000 }], clouds: 3, cloudMs: 90000, fog: [{ row: 2.6, w: 0.75, ms: 52000 }, { row: 7.7, w: 0.9, ms: 64000 }, { row: 12.2, w: 0.8, ms: 58000 }] },
-    // 공항 바닥 그림 (좌표는 칸 단위 [x, y]). 장식만: 이동·지형·시야와 무관. river 는 강 칸을 이 곡선으로 대신 그림
+    // 공항 바닥 그림 (좌표는 칸 단위 [x, y]). 장식만: 이동·지형·시야와 무관.
     airfield: {
       taxiway: 7.6, links: [2.5, 6.8, 9.5, 12.5],
+      tex: { concrete: 'assets/oblique/tex_concrete.jpg', dirt: 'assets/oblique/tex_dirt.jpg' },
+      // 포장면 위 전투 흔적 [파일, x, y, 칸 너비, 불투명도]. 납작한 바닥 그림 (엄폐 효과 없음)
+      decals: [
+        ['assets/oblique/air_skid.png', 6.5, 4.9, 0.7, 0.7], ['assets/oblique/air_skid.png', 6.45, 10.1, 0.8, 0.6], ['assets/oblique/air_hole.png', 6.3, 5.8, 0.45, 0.85],
+        ['assets/oblique/air_hole.png', 7.6, 5.2, 0.35, 0.8], ['assets/oblique/air_scorch.png', 8.2, 10.1, 1.5, 0.75], ['assets/oblique/air_debris.png', 7.7, 10.9, 0.8, 0.9],
+        ['assets/oblique/air_oil.png', 8.4, 12.2, 0.6, 0.7], ['assets/oblique/air_chips.png', 6.65, 8.9, 0.45, 0.95], ['assets/oblique/air_crater.png', 6.55, 13.4, 0.55, 0.95],
+        ['assets/oblique/air_burnt.png', 9.5, 7.2, 0.9, 0.85],
+      ],
       apron: { x: 7, y: 9, w: 1.95, h: 3.8, marks: [9.6, 10.6, 12.3] },
       roads: [
         { w: 0.22, pts: [[4.6, 2.2], [4.2, 4.5], [3.4, 6.5], [4.3, 8.8], [4.1, 11], [4.8, 13.8]] },
@@ -146,7 +154,6 @@ SCENARIOS.push({
         { w: 0.22, pts: [[12.4, 8.6], [12.4, 11.5], [12.5, 14], [13, 16]] },
         { w: 0.22, pts: [[11, 8.4], [11, 11.5]] },
       ],
-      river: [[-0.3, 10.7], [0.7, 11.9], [1.4, 13], [2.7, 14], [3.8, 15.2], [4.8, 16.3]],
     },
     smoke: [
       { at: [4, 3], dx: 0.5, dy: 0.5, n: 2, size: 0.7, ms: 7500, ember: [[0.45, 0.55]] },
