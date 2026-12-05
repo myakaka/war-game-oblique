@@ -173,7 +173,7 @@ function diceBreakdown({ attacker, defender, terrain, from = null, incoming = nu
   };
 }
 /**
- * (dice) 간접 화력(박격포·포병) 판정. 조준한 칸 aim 에 쏘면, 중심 칸 유닛(있으면)과 포병은 이웃 4칸 유닛이 범위 안.
+ * (dice) 간접 화력(박격포·포병) 판정. 조준한 칸 aim 에 쏘면, 중심 칸 유닛(있으면)과 피탄 범위(박격포 십자, 포병 3×3)의 유닛이 범위 안.
  * 주사위는 쏘는 유닛이 한 번만 굴리고 (개수 = max(1, attack - 체력 보정)), 범위 안 유닛은 같은 눈 세트를 각자의 필요한 숫자로 따진다.
  *   N = 대상 방어 + 그 유닛이 선 칸의 지형 보너스 + (조준 칸까지 거리 - 1) + (조준 칸이 쏘는 진영에게 안 보이면 blindPenalty)
  * 사거리·쿨다운·대상 칸 방식은 classic 그대로 (이 함수는 사거리를 검사하지 않음).
@@ -189,7 +189,7 @@ function diceIndirectArea(state, attacker, aim, from = null) {
   const ignoreTerr = ignoresTerrainWeapon(attacker.type);   // 시나리오 mortarIgnoresTerrain
   const dist = manhattan(from || attacker, aim);
   const cells = [{ r: aim.r, c: aim.c, center: true }];
-  if (unitType(attacker).splash !== false) for (const [dr, dc2] of DIRS) cells.push({ r: aim.r + dr, c: aim.c + dc2, center: false });
+  for (const [dr, dc2] of blastOffsets(attacker.type)) cells.push({ r: aim.r + dr, c: aim.c + dc2, center: false });
   const units = [];
   for (const cell of cells) {
     if (!inBounds(cell.r, cell.c)) continue;

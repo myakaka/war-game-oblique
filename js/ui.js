@@ -1382,7 +1382,7 @@
   function recordImpactMark(ev, pre, vis) {
     const art = scenArt(), files = art && art.impactMarks;
     if (!files) return;
-    const small = GAME_CONFIG.UNIT_TYPES[ev.unitType].splash === false;
+    const small = GAME_CONFIG.UNIT_TYPES[ev.unitType].blast !== 'square';
     const list = files[small ? 'mortar' : 'artillery'] || [];
     const sides = hotseat() ? GAME_CONFIG.ROUND_ORDER : [PLAYER];
     for (const sd of sides) {
@@ -2570,13 +2570,13 @@
     svg.remove();
   }
   /** 포격 착탄: 충격 링 + 중심/인접 섬광 + 파편 (연출 줄이기: 섬광 색칠만 정지 표시) */
-  async function impactFx(pos, vis, single = false) {
+  async function impactFx(pos, vis, type) {
     const token = ui.gameId, mul = speedMul(), X0 = DESIGN.fx.impact;
-    const k = single ? DESIGN.impactSmall : 1;   // 박격포(한 칸): 같은 연출을 작게, 인접 칸 번쩍임 없음
+    const k = GAME_CONFIG.UNIT_TYPES[type].blast === 'square' ? 1 : DESIGN.impactSmall;   // 박격포: 같은 연출을 작게
     const X = { ...X0, r1: X0.r1 * k, debris: Math.round(X0.debris * k) };
     const cx = cellX(pos) + 20, cy = cellY(pos) + 20 - lift() * CS;
     let flashes = `<rect x="${cellX(pos)}" y="${cellY(pos)}" width="${CS}" height="${CS}" fill="${X.center}"/>`;
-    if (!single) for (const q of nbrs4(pos)) if (vis.has(idx(q.r, q.c))) flashes += `<rect x="${cellX(q)}" y="${cellY(q)}" width="${CS}" height="${CS}" fill="${X.side}"/>`;
+    for (const q of blastCells(type, pos)) if (vis.has(idx(q.r, q.c))) flashes += `<rect x="${cellX(q)}" y="${cellY(q)}" width="${CS}" height="${CS}" fill="${X.side}"/>`;
     if (ui.reduceMotion) {
       const svg = fxSvg(flashes);
       await rawWait(X.msRM * mul);
@@ -2765,7 +2765,7 @@
     const plan = planAttackFx(fxEv, {
       me, vis, N, rm: ui.reduceMotion, seed: fxSeed++, lift: lift(),
       dmg: dmg.map((e) => ({ pos: e.pos, splash: e.type === 'splashDamage' })), dead: dead.map((e) => ({ pos: e.pos })),
-      splash: !!ev.indirect && GAME_CONFIG.UNIT_TYPES[ev.unitType].splash !== false,
+      splash: !!ev.indirect && GAME_CONFIG.UNIT_TYPES[ev.unitType].blast === 'square',
     });
     fxCv.fit();
     fxCv.play(plan.items);
@@ -2775,7 +2775,7 @@
     if (token !== ui.gameId) return;
     if (ui.reduceMotion) {   // 연출 줄이기: 기존 정지 표시도 함께 (빗나감 ×, 포격 칸 색칠)
       if (!fxEv.hit) { if (tVis) await missFx(ev.target); }
-      else if (ev.indirect && tVis) await impactFx(ev.target, vis, GAME_CONFIG.UNIT_TYPES[ev.unitType].splash === false);
+      else if (ev.indirect && tVis) await impactFx(ev.target, vis, ev.unitType);
     }
     if (ev.blocked && (mine || tVis)) pushLog(me, M('log.blocked', null, me));   // 은폐 규칙: 숨어 있던 유닛이 사격을 막아 대신 맞음 (사격한 쪽·피격 칸을 보는 쪽에만)
     if (!indD && ev.hit && mine && !tVis && !hotseat()) pushLog(me, M('log.hitUnknown', null, me));   // 데모 2 간접 화력은 안 보이는 유닛의 명중을 알리지 않음
@@ -3129,15 +3129,13 @@
     const H = DESIGN.hl;
     let g = '';
     const selTy = GAME_CONFIG.UNIT_TYPES[sel.type];
-    if (selTy.indirect && selTy.splash === false) {   // 박격포: 목표 칸만
-      g += `<rect x="${cellX(p)}" y="${cellY(p)}" width="${CS}" height="${CS}" fill="${H.impact.centerFill}" stroke="${H.impact.line}" stroke-width="${H.impact.centerW}"/>`;
-    } else if (selTy.indirect) {
-      for (const q of nbrs4(p)) {
+    if (selTy.indirect) {
+      for (const q of blastCells(sel.type, p)) {
         g += `<rect x="${cellX(q)}" y="${cellY(q)}" width="${CS}" height="${CS}" fill="${H.impact.sideFill}" stroke="${H.impact.line}" stroke-width="${H.impact.sideW}" stroke-dasharray="${H.impact.sideDash}"/>`;
       }
       g += `<rect x="${cellX(p)}" y="${cellY(p)}" width="${CS}" height="${CS}" fill="${H.impact.centerFill}" stroke="${H.impact.line}" stroke-width="${H.impact.centerW}"/>`;
       if (!hc.fogged) {   // 오폭 경고는 자기 유닛만 (아군 유닛 칸은 항상 보이므로 시야 밖 중심에서는 생기지 않음)
-        for (const q of [p, ...nbrs4(p)]) {
+        for (const q of [p, ...blastCells(sel.type, p)]) {
           const o = getUnitAt(st, q.r, q.c);
           if (o && o.side === me) g += ffWarning(cellX(q), cellY(q));
         }
@@ -3342,8 +3340,8 @@
     const parts = hc.parts.filter((x) => x.key !== 'base' && x.value !== 0 && (!hc.fogged || x.key === 'fog' || x.key === 'moved' || x.key === 'indirect'));
     const chips = parts.slice().sort((a, b) => Math.abs(b.value) - Math.abs(a.value))
       .map((x) => ({ tx: `${partLabel(x, true)} ${sign(x.value)}`, cls: x.value < 0 ? 'red' : 'green' }));
-    if (ty.indirect && ty.splash !== false) {   // 오폭 경고: 피해 범위(목표 + 인접 4칸)의 자기 유닛 수 (아군 위치는 늘 아는 정보)
-      const near = [getUnitAt(st, target.r, target.c), ...DIRS.map(([dr, dc]) => getUnitAt(st, target.r + dr, target.c + dc))];
+    if (ty.indirect) {   // 오폭 경고: 피해 범위(목표 + 주변 칸)의 자기 유닛 수 (아군 위치는 늘 아는 정보)
+      const near = [target, ...blastCells(sel.type, target)].map((q) => getUnitAt(st, q.r, q.c));
       const n = near.filter((o) => o && o.side === me).length;
       if (n) chips.unshift({ tx: t('sheet.ffN', { n }), cls: 'red ff' });
     }

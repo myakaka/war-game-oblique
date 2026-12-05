@@ -6,7 +6,7 @@
    ===================================================================== */
 const RULES = {
   MAX_HP: 4,
-  RULES_VERSION: 25,                        // 1: 이동 또는 공격 / d100 · 2: 이동 후 공격 + d10 · 3: 도심 보정 -15 → -20 · 4: 시나리오 구조 (규칙 수치 변화 없음) · 5: 호스토멜 공격군 거점 3 → 2 · 6: 행동 제한 (시나리오 activations) · 7: 간접 화력 1단계 (시나리오 fires: 안개 속 사격 여부, 박격포, 포병 사거리·쿨다운. fires 가 없는 시나리오는 v6 그대로) · 8: 대칭 시나리오용 규칙 (여러 칸 거점 cells, 점유 방식 objectiveControl 'presence', 승리 조건 roundLimitScore·무승부, firstMover, secondMoverBonus, symmetric 검사. 춘천·호스토멜 동작은 v7 그대로) · 9: 대칭 전장 거점 2개 즉시 승리 제거 (14라운드 종료 시 거점 수 판정만) · 10: 대칭 전장 점수제 (objectivePoints·scoreTiming·scoreTarget, 승리 조건 roundLimitPoints. 춘천·호스토멜 동작은 그대로) · 11: 대칭 전장 후퇴·제압 (시나리오 retreat: 적에게 피해를 받으면 뒤로 1칸 후퇴, 막히면 격파, 간접 화력 정중앙은 제압. retreat 가 없는 시나리오는 v10 그대로) · 12: 후퇴와 제압을 모든 시나리오의 기본 규칙으로 (시나리오 retreat 블록 삭제, 중앙 상수 RULES.RETREAT. 이전 규칙은 남기지 않음) · 13: 통신 유닛을 정찰 방식으로 (통신 +20 명중 보너스 제거, 통신이 그 턴의 행동을 써서 반경 안 한 지점의 3x3 칸을 자기 턴이 끝날 때까지만 시야로 봄. RULES.SCOUT) · 14: 소형 전장 방향성 엄폐 (시나리오 directionalCover: 참호·모래주머니 보너스는 사격이 들어오는 방향에 따라 붙거나 빠짐, 구덩이·수풀은 전방위, 수풀 +2 → +1. 다른 시나리오는 v13 그대로) · 15: 주사위 규칙(옛 데모 2)이 모든 시나리오의 표준 (옛 규칙은 튜토리얼만) · 16: 소형 전장 새 지형 (철조망 x: 이동 3·일부 이동력 진입·진입하면 이동 끝, 엄폐물 종류 바위·부서진 차 +3 정면, 담장 +2 정면, 도랑·잔해 +2 전방위). 다른 시나리오는 v15 그대로 · 17: 통신 정찰 3x3 칸 안의 은폐 유닛도 보임 (은폐 규칙이 있는 시나리오만, 통신 유닛이 없으면 변화 없음) · 18: 대칭 전장에 엄폐물 16칸(방향성 엄폐 + 은폐 + 박격포·야포 지형 무시 + 제압 즉사). 엄폐물·참호 칸은 전차·야포가 못 들어감 · 19: 엄폐물·참호 진입 불가는 전차·야포뿐(대전차병은 들어감) · 호스토멜에도 같은 규칙 + 방어군 쪽 엄폐물 9칸 (활주로 서쪽·주변) · 20: 우글레다르에도 같은 규칙 + 방어군 쪽 엄폐물 10칸 (마을 앞 방어선) · 21: 우글레다르 공격 보병 4기의 시작 위치를 0행에서 4~5행으로 · 22: 통신은 이동하면 정찰 불가 (정찰은 공격 자리) · 23: 호스토멜 새 지형 (계류장·부속 단지·남서쪽 강, 세 번째 거점을 활주로 남단 → 계류장, 활주로 6열, 시작 배치·착륙·증원 칸 변경, 엄폐물 10칸). 병력 수·라운드·승리 조건은 그대로 · 24: 소형 전장 철조망 2칸 추가 (4,2)·(5,7) · 25: 도심에 기갑·야포 진입 불가 (우글레다르 우크라이나 포병 시작 (14,7) → (14,9))
+  RULES_VERSION: 26,                        // 1: 이동 또는 공격 / d100 · 2: 이동 후 공격 + d10 · 3: 도심 보정 -15 → -20 · 4: 시나리오 구조 (규칙 수치 변화 없음) · 5: 호스토멜 공격군 거점 3 → 2 · 6: 행동 제한 (시나리오 activations) · 7: 간접 화력 1단계 (시나리오 fires: 안개 속 사격 여부, 박격포, 포병 사거리·쿨다운. fires 가 없는 시나리오는 v6 그대로) · 8: 대칭 시나리오용 규칙 (여러 칸 거점 cells, 점유 방식 objectiveControl 'presence', 승리 조건 roundLimitScore·무승부, firstMover, secondMoverBonus, symmetric 검사. 춘천·호스토멜 동작은 v7 그대로) · 9: 대칭 전장 거점 2개 즉시 승리 제거 (14라운드 종료 시 거점 수 판정만) · 10: 대칭 전장 점수제 (objectivePoints·scoreTiming·scoreTarget, 승리 조건 roundLimitPoints. 춘천·호스토멜 동작은 그대로) · 11: 대칭 전장 후퇴·제압 (시나리오 retreat: 적에게 피해를 받으면 뒤로 1칸 후퇴, 막히면 격파, 간접 화력 정중앙은 제압. retreat 가 없는 시나리오는 v10 그대로) · 12: 후퇴와 제압을 모든 시나리오의 기본 규칙으로 (시나리오 retreat 블록 삭제, 중앙 상수 RULES.RETREAT. 이전 규칙은 남기지 않음) · 13: 통신 유닛을 정찰 방식으로 (통신 +20 명중 보너스 제거, 통신이 그 턴의 행동을 써서 반경 안 한 지점의 3x3 칸을 자기 턴이 끝날 때까지만 시야로 봄. RULES.SCOUT) · 14: 소형 전장 방향성 엄폐 (시나리오 directionalCover: 참호·모래주머니 보너스는 사격이 들어오는 방향에 따라 붙거나 빠짐, 구덩이·수풀은 전방위, 수풀 +2 → +1. 다른 시나리오는 v13 그대로) · 15: 주사위 규칙(옛 데모 2)이 모든 시나리오의 표준 (옛 규칙은 튜토리얼만) · 16: 소형 전장 새 지형 (철조망 x: 이동 3·일부 이동력 진입·진입하면 이동 끝, 엄폐물 종류 바위·부서진 차 +3 정면, 담장 +2 정면, 도랑·잔해 +2 전방위). 다른 시나리오는 v15 그대로 · 17: 통신 정찰 3x3 칸 안의 은폐 유닛도 보임 (은폐 규칙이 있는 시나리오만, 통신 유닛이 없으면 변화 없음) · 18: 대칭 전장에 엄폐물 16칸(방향성 엄폐 + 은폐 + 박격포·야포 지형 무시 + 제압 즉사). 엄폐물·참호 칸은 전차·야포가 못 들어감 · 19: 엄폐물·참호 진입 불가는 전차·야포뿐(대전차병은 들어감) · 호스토멜에도 같은 규칙 + 방어군 쪽 엄폐물 9칸 (활주로 서쪽·주변) · 20: 우글레다르에도 같은 규칙 + 방어군 쪽 엄폐물 10칸 (마을 앞 방어선) · 21: 우글레다르 공격 보병 4기의 시작 위치를 0행에서 4~5행으로 · 22: 통신은 이동하면 정찰 불가 (정찰은 공격 자리) · 23: 호스토멜 새 지형 (계류장·부속 단지·남서쪽 강, 세 번째 거점을 활주로 남단 → 계류장, 활주로 6열, 시작 배치·착륙·증원 칸 변경, 엄폐물 10칸). 병력 수·라운드·승리 조건은 그대로 · 24: 소형 전장 철조망 2칸 추가 (4,2)·(5,7) · 25: 도심에 기갑·야포 진입 불가 (우글레다르 우크라이나 포병 시작 (14,7) → (14,9))
   RETREAT: {                                // 후퇴·제압 (v12, 모든 시나리오 공통). 사람이 조정하기 쉽게 수치는 여기 한 곳
     STEPS: 1,                               // 후퇴 칸 수
     SUPPRESS_TURNS: 1,                      // 제압 지속 (제압된 유닛의 자기 턴 수)
@@ -56,7 +56,7 @@ const RULES = {
     signalBonus: 0,          // (v13부터 0 = 없음) 예전: 아군 통신 유닛 반경 안의 공격 유닛 명중률 +20. 통신은 정찰(SCOUT)로 대체됨
     signalRange: 2,          // 통신 유닛으로부터의 맨해튼 거리 (공격자 위치 기준)
     fogPenalty: -50,         // 대상 칸이 공격 측 시야 밖
-    splashDamage: 1,         // 포격 명중 시 인접 4칸 고정 피해
+    splashDamage: 1,         // 포격 명중 시 주변 칸(병종의 blast) 고정 피해
     minDamage: 1,            // 공격력 - 방어력 이 0 이하일 때
     hpPenaltyPerLoss: 1,     // HP 1 감소당 공격력/방어력 감소
   },
@@ -66,12 +66,12 @@ const RULES = {
 const UNIT_TYPES = {
   infantry:  { move: 2, vision: 2, atkSoft: 3, atkArmor: 1, def: 3, rangeMin: 1, rangeMax: 1, canAttack: true, nameKey: 'unit.infantry', symbol: 'infantry' },
   armor:     { move: 4, vision: 3, atkSoft: 6, atkArmor: 6, def: 4, rangeMin: 1, rangeMax: 1, canAttack: true, isArmor: true, nameKey: 'unit.armor', symbol: 'armor' },
-  artillery: { move: 1, vision: 1, atkSoft: 5, atkArmor: 3, def: 1, rangeMin: 2, rangeMax: 3, canAttack: true, indirect: true, nameKey: 'unit.artillery', symbol: 'artillery' },
+  artillery: { move: 1, vision: 1, atkSoft: 5, atkArmor: 3, def: 1, rangeMin: 2, rangeMax: 3, canAttack: true, indirect: true, blast: 'square', nameKey: 'unit.artillery', symbol: 'artillery' },
   recon:     { move: 5, vision: 5, atkSoft: 1, atkArmor: 0, def: 1, rangeMin: 1, rangeMax: 1, canAttack: true, nameKey: 'unit.recon', symbol: 'recon' },
   signal:    { move: 2, vision: 3, atkSoft: 0, atkArmor: 0, def: 1, rangeMin: 0, rangeMax: 0, canAttack: false, isSignal: true, canScout: true, nameKey: 'unit.signal', symbol: 'signal' },
   antitank:  { move: 2, vision: 2, atkSoft: 1, atkArmor: 6, def: 2, rangeMin: 1, rangeMax: 1, canAttack: true, nameKey: 'unit.antitank', symbol: 'antitank' },
-  // 박격포: 간접 사격이지만 한 칸만 (splash: false), 이동 후 사격 가능 (moveFire), 명중 시 고정 피해 (fixedDamage). 이동·공격·방어는 보병과 같게 시작
-  mortar:    { move: 2, vision: 2, atkSoft: 3, atkArmor: 1, def: 3, rangeMin: 2, rangeMax: 4, canAttack: true, indirect: true, splash: false, moveFire: true, fixedDamage: 1, nameKey: 'unit.mortar', symbol: 'mortar' },
+  // 박격포: 간접 사격, 피탄 범위 십자 5칸 (blast: 'cross', 포병은 'square' 3×3), 이동 후 사격 가능 (moveFire), 중심 명중 시 고정 피해 (fixedDamage). 이동·공격·방어는 보병과 같게 시작
+  mortar:    { move: 2, vision: 2, atkSoft: 3, atkArmor: 1, def: 3, rangeMin: 2, rangeMax: 4, canAttack: true, indirect: true, blast: 'cross', noPush: ['armor'], moveFire: true, fixedDamage: 1, nameKey: 'unit.mortar', symbol: 'mortar' },
 };
 // 병종의 공격 비용은 RULES.ATTACK_COST_DIVISOR 로 계산 (attackCost)
 

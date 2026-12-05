@@ -57,7 +57,8 @@ function intelOnIndirectFire(state, attacker, target, events) {
   let kind = null;
   if (vis.has(idx(attacker.r, attacker.c))) kind = attacker.type;
   else {
-    const splash = events.some((e) => e.type === 'splashDamage');
+    // 대각선 파편은 포병(3×3)만 낼 수 있음. 상하좌우 파편은 박격포도 낼 수 있어 구분 근거가 아님
+    const splash = events.some((e) => e.type === 'splashDamage' && e.pos.r !== target.r && e.pos.c !== target.c);
     const center = events.find((e) => e.type === 'damage');
     if (splash || (center && center.amount >= 2)) kind = 'artillery';
   }
@@ -169,7 +170,7 @@ const intelWeight = (e, K) => e.conf / (1 + K.SPREAD * e.radius);
 
 /**
  * 위험 지도: 다음 상대 턴에 그 칸에 서 있는 defType 아군(최대 체력 기준)이 받을 기대 피해.
- * { dmg: 칸별 기대 피해 합, direct: 그중 직접 공격 몫, artyP: 칸별 '포병이 이 칸을 노려 명중할' 가중 확률 (인접 파편 계산용) }
+ * { dmg: 칸별 기대 피해 합, direct: 그중 직접 공격 몫, artyP·mortP: 칸별 '포병·박격포가 이 칸을 노려 명중할' 가중 확률 (파편 계산용) }
  * 간접: 사거리(+불확실 반경, 박격포는 이동력도) 안. 포병이 쉬는 것으로 추정되면 포병 항 없음.
  * 직접: 지형 비용 거리 ≤ 이동력 + 반경 + 1. 명중률은 calcHitBreakdown (상대는 그 칸을 본다고 가정해 보수적으로)
  */
@@ -178,7 +179,7 @@ function threatMap(state, side, defType, K, records = null, resting = null) {
   const rest = resting == null ? intelArtyResting(state, side) : resting;
   const enemy = enemyOf(side);
   const NN = N * N;
-  const dmg = new Float64Array(NN), direct = new Float64Array(NN), artyP = new Float64Array(NN);
+  const dmg = new Float64Array(NN), direct = new Float64Array(NN), artyP = new Float64Array(NN), mortP = new Float64Array(NN);
   const def = { type: defType, hp: GAME_CONFIG.MAX_HP, side };
   const UT = GAME_CONFIG.UNIT_TYPES;
   // 명중률은 지형과 이동 후 공격 여부에만 달라짐 → 기록마다 (지형, 이동 후) 조합으로 한 번만 계산
@@ -211,7 +212,7 @@ function threatMap(state, side, defType, K, records = null, resting = null) {
         const i = r * N + c;
         const p = diceIndirectChance(att, def, terrainAt(r, c), d) * w;   // 데모 2: 주사위 규칙 (거리 d 가 필요한 숫자에 들어감)
         dmg[i] += p * amount;
-        if (et.splash !== false) artyP[i] += p;
+        (et.blast === 'square' ? artyP : mortP)[i] += p;
       }
     } else {
       const reach = et.move + e.radius + 1;
@@ -224,7 +225,7 @@ function threatMap(state, side, defType, K, records = null, resting = null) {
       }
     }
   }
-  return { dmg, direct, artyP };
+  return { dmg, direct, artyP, mortP };
 }
 
 /**
@@ -236,11 +237,9 @@ function expectedLoss(state, side, u, pos, maps) {
   const i = idx(pos.r, pos.c);
   let d = m.dmg[i];
   const splash = GAME_CONFIG.COMBAT.splashDamage;
-  for (const [dr, dc] of DIRS) {
-    const r = pos.r + dr, c = pos.c + dc;
-    if (!inBounds(r, c)) continue;
+  for (const [type, P] of [['artillery', m.artyP], ['mortar', m.mortP]]) for (const { r, c } of blastCells(type, pos)) {
     const a = getUnitAt(state, r, c);
-    if (a && a.side === side && a.id !== u.id) d += 0.5 * m.artyP[idx(r, c)] * splash;
+    if (a && a.side === side && a.id !== u.id) d += 0.5 * P[idx(r, c)] * splash;
   }
   return Math.min(1, d / Math.max(1, u.hp));
 }
@@ -335,11 +334,11 @@ function symV2Context(state, side, level, ctx) {
   const lanes = new Map();
   for (const a of ctx.allies) {
     const at = unitType(a);
-    if (!at.indirect || at.splash === false || a.acted || !canUnitAttack(state, a)) continue;
+    if (!at.indirect || a.acted || !canUnitAttack(state, a)) continue;
     for (const e of ctx.visibleEnemies) {
       if (!inFireRange(state, a, a, e)) continue;
       const v = GAME_CONFIG.AI.UNIT_VALUE[e.type];
-      for (const [dr, dc] of DIRS) {
+      for (const [dr, dc] of blastOffsets(a.type)) {
         const r = e.r + dr, c = e.c + dc;
         if (inBounds(r, c)) lanes.set(idx(r, c), Math.max(lanes.get(idx(r, c)) || 0, v));
       }
@@ -489,8 +488,8 @@ function retreatGain(state, ctx, V, u, from, target, p, pOfVictim) {   // pOfVic
   const R = GAME_CONFIG.RETREAT, UV = GAME_CONFIG.AI.UNIT_VALUE;
   const t = unitType(u);
   const victims = [{ unit: target, splash: false, amount: t.fixedDamage != null ? t.fixedDamage : calcDamage(u, target) }];
-  if (t.indirect && t.splash !== false) {
-    for (const [dr, dc] of DIRS) {
+  if (t.indirect) {
+    for (const [dr, dc] of blastOffsets(u.type)) {
       const o = getUnitAt(state, target.r + dr, target.c + dc);
       if (o && o.side !== u.side && ctx.vis.has(idx(o.r, o.c))) victims.push({ unit: o, splash: true, amount: GAME_CONFIG.COMBAT.splashDamage });
     }
@@ -505,6 +504,7 @@ function retreatGain(state, ctx, V, u, from, target, p, pOfVictim) {   // pOfVic
       s += (symKnowsSuppressed(state, u.side, o.id) ? V.resuppressKill : V.suppress) * val * pv;
       continue;
     }
+    if (pushImmune(u.type, o.type)) continue;
     const out = symRetreatOutcome(state, ctx, u.side, o, retreatDir(from, o, target, t.indirect && v.splash));
     if (out.dies) { s += V.retreatKill * val * pv; continue; }
     // 거점 수비 유닛을 밀어내 거점이 비면 (그 거점 안에 남는 같은 편이 없을 때)
@@ -562,7 +562,7 @@ function symV2RetreatRisk(state, ctx, u, pos, loss, mult) {
   const X = ctx.v2, V = X.V;
   const m = X.maps(u.type), i = idx(pos.r, pos.c);
   const blocked = retreatBlockedCount(state, ctx, u, pos);
-  const exposure = Math.min(1, (m.direct[i] + 0.5 * m.artyP[i] * GAME_CONFIG.COMBAT.splashDamage) / Math.max(1, u.hp));
+  const exposure = Math.min(1, (m.direct[i] + 0.5 * (m.artyP[i] + m.mortP[i]) * GAME_CONFIG.COMBAT.splashDamage) / Math.max(1, u.hp));
   const indirectLoss = Math.min(1, Math.max(0, m.dmg[i] - m.direct[i]));   // 간접 화력에 맞을 기대치 (제압 위험)
   return V.noRetreat * mult * (blocked / 4) * exposure + V.suppressRisk * mult * indirectLoss;
 }
@@ -578,9 +578,9 @@ function symV2Attack(state, ctx, u, target, p, kind = 'visible', from = u) {
   if (dmg >= target.hp) s += V.finish * p * (1 + ts);
   if (target.hp < GAME_CONFIG.MAX_HP) s += V.focus * p;
   // 간접 화력 사용 가산: 행동 한도 안에서 이동 후보에 밀려 포병·박격포가 놀지 않게 (표적 종류별, 오폭 감점은 기존 항목)
-  // 파편이 있는 포병: 표적 옆에 아군이 있으면 가산 없음 + 아군 1기당 감점 (먼저 비켜 주는 이동은 symV2Position 의 clearLane)
+  // 간접 화력: 표적의 피탄 범위에 아군이 있으면 가산 없음 + 아군 1기당 감점 (먼저 비켜 주는 이동은 symV2Position 의 clearLane)
   let adj = 0;
-  if (t.indirect && t.splash !== false) for (const [dr, dc] of DIRS) { const a = getUnitAt(state, target.r + dr, target.c + dc); if (a && a.side === u.side) adj++; }
+  if (t.indirect) for (const [dr, dc] of blastOffsets(u.type)) { const a = getUnitAt(state, target.r + dr, target.c + dc); if (a && a.side === u.side) adj++; }
   if (t.indirect) s += adj ? -V.ffAdjacent * adj : (V.fireReady[kind] || 0) * (u.hp / GAME_CONFIG.MAX_HP);
   if (kind === 'visible') s += symV2RetreatGain(state, ctx, u, from, target, p);   // 후퇴 불가 격파·거점 비우기·제압 (retreat 규칙이 켜진 시나리오만)
   return s;
@@ -652,14 +652,14 @@ function turtleTakeTurn(state, side, rng, opts = {}) {
     }
     return best;
   };
-  // 1) 간접 화력: 보이는 적, 기대 피해가 가장 큰 표적. 포병은 표적 옆에 아군이 있으면 건너뜀
+  // 1) 간접 화력: 보이는 적, 기대 피해가 가장 큰 표적. 피탄 범위에 아군이 있으면 건너뜀
   for (const u of state.units.filter((x) => x.side === side && unitType(x).indirect).sort(byId)) {
     if (state.winner || !canUnitAttack(state, u)) continue;
     const t = unitType(u);
     let best = null, bestS = 0;
     for (const e of visEnemies()) {
       if (!inFireRange(state, u, u, e)) continue;
-      if (t.splash !== false && DIRS.some(([dr, dc]) => { const a = getUnitAt(state, e.r + dr, e.c + dc); return a && a.side === side; })) continue;
+      if (blastOffsets(u.type).some(([dr, dc]) => { const a = getUnitAt(state, e.r + dr, e.c + dc); return a && a.side === side; })) continue;
       const dmg = t.fixedDamage != null ? t.fixedDamage : calcDamage(u, e);
       const sc = hitP(u, e) * Math.min(dmg, e.hp) * AI.UNIT_VALUE[e.type] * (nearObj(e) <= 3 ? 2 : 1) * (e.hp < C.MAX_HP ? 1.3 : 1);
       if (sc > bestS) { bestS = sc; best = e; }

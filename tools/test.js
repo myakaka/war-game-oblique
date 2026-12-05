@@ -443,7 +443,7 @@ test('fires: blindFire=false 면 간접 화력은 진영 시야 안 칸만', () 
   E.loadScenario('hostomel');
 });
 
-test('fires: 포병은 쏜 뒤 자기 진영의 다음 턴에 사격 불가·이동 가능, 그다음 턴에 다시 가능 (인접 4칸 피해 유지)', () => {
+test('fires: 포병은 쏜 뒤 자기 진영의 다음 턴에 사격 불가·이동 가능, 그다음 턴에 다시 가능 (주변 칸 피해 유지)', () => {
   const st = firesState();
   const side = st.turn, cd = C().FIRES.artillery.cooldown;
   assert.equal(cd, 1);
@@ -467,7 +467,7 @@ test('fires: 포병은 쏜 뒤 자기 진영의 다음 턴에 사격 불가·이
   assert.ok(E.getAttackableTiles(st, a.id).length > 0);
 });
 
-test('fires: 박격포는 이동 후 사격 가능, 한 칸만 고정 피해, 행동 1회', () => {
+test('fires: 박격포는 이동 후 사격 가능, 중심 고정 피해와 붙은 칸 파편, 행동 1회', () => {
   const st = firesState();
   E.endTurn(st);   // 공격군 턴 (1라운드 투입)
   const side = st.turn;
@@ -487,9 +487,24 @@ test('fires: 박격포는 이동 후 사격 가능, 한 칸만 고정 피해, �
   const used = st.act ? st.act.used : null;
   const ev = E.resolveAttack(st, m.id, tgt, () => 0);
   assert.ok(ev.some((x) => x.type === 'damage' && x.unitId === e.id && x.amount === T.fixedDamage));
-  assert.ok(!ev.some((x) => x.type === 'splashDamage'), '인접 칸 피해 없음');
-  assert.equal(nb.hp, C().MAX_HP);
+  assert.ok(ev.some((x) => x.type === 'splashDamage' && x.unitId === nb.id && x.amount === C().COMBAT.splashDamage), '붙은 칸 파편');
   if (used != null) assert.equal(st.act.used, used, '이동 후 공격은 합쳐서 1회');
+});
+
+test('박격포: 기갑은 맞아도 후퇴하지 않고, 파편 피해는 받음', () => {
+  assert.equal(run(`[pushImmune('mortar', 'armor'), pushImmune('mortar', 'infantry'), pushImmune('mortar', 'artillery'), pushImmune('artillery', 'armor'), pushImmune('antitank', 'armor')].join()`), 'true,false,false,false,false');
+  const st = firesState();
+  E.endTurn(st);
+  const side = st.turn;
+  const m = st.units.find((u) => u.side === side && u.type === 'mortar');
+  clearAround(st, [m.id]);
+  const tgt = { r: m.r, c: m.c >= 3 ? m.c - 3 : m.c + 3 };
+  const tank = put(st, { id: 'D92', side: other(side), type: 'armor', r: tgt.r + 1, c: tgt.c });
+  put(st, { id: 'A92', side, type: 'recon', r: tgt.r, c: tgt.c + 1 });
+  const ev = E.resolveAttack(st, m.id, tgt, () => 0);
+  assert.ok(ev.some((x) => x.type === 'splashDamage' && x.unitId === tank.id), '파편 피해는 받음');
+  assert.ok(!ev.some((x) => x.unitId === tank.id && (x.type === 'retreat' || x.type === 'destroyed')), '후퇴 없음');
+  jsonEq([tank.r, tank.c], [tgt.r + 1, tgt.c]);
 });
 
 test('fires: 설정 메뉴 값(state.firesOv)은 그 진영의 다음 턴부터 적용', () => {
@@ -1294,14 +1309,16 @@ test('효과: 직접 사격 명중은 대상 위 불꽃·반짝임, 빗나감은
   assert.ok(armor.end <= E.FX.maxAttackMs + 1200 && armor.hitAt <= 400);
 });
 
-test('효과: 박격포는 한 칸, 포병은 중심 뒤 주변 4칸이 0.1초 간격 (아군 피해 포함), 흔들림 박격포 < 포병', () => {
+test('효과: 박격포는 중심 뒤 주변 4칸, 포병은 주변 8칸이 0.1초 간격 (아군 피해 포함), 흔들림 박격포 < 포병', () => {
   const mo = E.planAttackFx(fxEv({ unitType: 'mortar', indirect: true }), fxBase({ dmg: [{ pos: { r: 6, c: 5 } }] }));
-  assert.ok(kinds(mo).includes('shell') && kinds(mo).filter((k) => k === 'blast').length === 1);
+  assert.ok(kinds(mo).includes('shell') && kinds(mo).filter((k) => k === 'blast').length === 5);
   const dmg = [{ pos: { r: 6, c: 5 } }, { pos: { r: 5, c: 5 }, splash: true }, { pos: { r: 6, c: 4 }, splash: true }];
   const ar = E.planAttackFx(fxEv({ unitType: 'artillery', indirect: true }), fxBase({ splash: true, dmg }));
   const blasts = ar.items.filter((i) => i.kind === 'blast').sort((a, b) => a.at - b.at);
-  assert.equal(blasts.length, 5);
-  for (let k = 1; k < 5; k++) assert.equal(blasts[k].at - blasts[k - 1].at, E.FX.splashGap);
+  assert.equal(blasts.length, 9);
+  const gap = blasts[1].at - blasts[0].at;   // 연출 전체 길이 상한에 맞춰 줄어들 수 있음
+  assert.ok(gap > 0 && gap <= E.FX.splashGap / 2);
+  for (let k = 2; k < 9; k++) assert.ok(Math.abs(blasts[k].at - blasts[k - 1].at - gap) <= 1);
   assert.equal(ar.units.length, 3, '아군·적 구분 없이 보이는 피해 유닛 모두');
   assert.ok(ar.units.find((u) => u.pos.r === 5).at > ar.hitAt);
   const amp = (p, kind) => p.shakes.find((s) => s.kind === kind).amp;
@@ -1433,7 +1450,7 @@ function mockAudioEnv(o = {}) {
   return { env, log, ctx, tick: (ms) => { clock += ms; } };
 }
 
-test('소리 시점: 병종별 발사·명중·빗나감·격파, 박격포, 포병(중심 + 주변 4칸 0.1초 간격)', () => {
+test('소리 시점: 병종별 발사·명중·빗나감·격파, 박격포, 포병(중심 + 주변 8칸 0.1초 간격)', () => {
   const dmg = [{ pos: { r: 6, c: 5 } }];
   jsonEq(sndIds(E.planAttackFx(fxEv({}), fxBase({ dmg }))), ['fire_rifle', 'hit_small']);
   jsonEq(sndIds(E.planAttackFx(fxEv({ unitType: 'armor' }), fxBase({ dmg, dead: dmg }))), ['fire_tank', 'hit_big', 'unit_destroyed']);
@@ -1441,11 +1458,12 @@ test('소리 시점: 병종별 발사·명중·빗나감·격파, 박격포, 포
   const hit = E.planAttackFx(fxEv({}), fxBase({ dmg }));
   assert.equal(hit.sounds[0].at, 0);
   assert.equal(hit.sounds[1].at, hit.hitAt, '명중 소리는 착탄(번쩍임) 시점');
-  jsonEq(sndIds(E.planAttackFx(fxEv({ unitType: 'mortar', indirect: true }), fxBase({ dmg }))), ['mortar_fire', 'shell_whistle', 'mortar_impact']);
+  jsonEq(sndIds(E.planAttackFx(fxEv({ unitType: 'mortar', indirect: true }), fxBase({ dmg }))), ['mortar_fire', 'shell_whistle', ...Array(5).fill('mortar_impact')]);
   const ar = E.planAttackFx(fxEv({ unitType: 'artillery', indirect: true }), fxBase({ splash: true, dmg }));
-  jsonEq(sndIds(ar), ['artillery_fire', 'shell_whistle', 'artillery_impact', 'mortar_impact', 'mortar_impact', 'mortar_impact', 'mortar_impact']);
+  jsonEq(sndIds(ar), ['artillery_fire', 'shell_whistle', 'artillery_impact', ...Array(8).fill('mortar_impact')]);
   const nb = ar.sounds.filter((s) => s.id === 'mortar_impact').map((s) => s.at), c = ar.sounds.find((s) => s.id === 'artillery_impact').at;
-  jsonEq(nb.map((x) => x - c), [1, 2, 3, 4].map((k) => k * E.FX.splashGap));
+  assert.equal(nb.length, 8);
+  assert.ok(nb.every((x, k) => x > (k ? nb[k - 1] : c) && x - c <= (k + 1) * E.FX.splashGap / 2));
   assert.equal(E.moveSoundOf('infantry'), 'move_infantry'); assert.equal(E.moveSoundOf('recon'), 'move_infantry');   // 정찰병은 보병과 같은 발소리
   for (const ty of ['armor', 'signal', 'artillery']) assert.equal(E.moveSoundOf(ty), 'move_vehicle');
   for (const p of [hit, ar]) for (const s of p.sounds) jsonEq(Object.keys(s).sort(), ['at', 'id'], '소리에는 위치·거리·크기 값이 없음');
@@ -1460,7 +1478,7 @@ test('소리 안개: 시야 밖 발사는 낙하 폭발만, 보이지 않는 대
   const far = E.planAttackFx({ ...ev, from: { r: 0, c: 0 } }, fxBase({ vis, splash: true, dmg: [{ pos: { r: 12, c: 5 } }] }));
   jsonEq(far.sounds, p.sounds, '발사 위치가 달라도 소리 목록과 시각이 같음');
   // 시야 밖 박격포가 시야 안으로: 낙하 소리만
-  jsonEq(sndIds(E.planAttackFx(fxEv({ side: 'b', unitType: 'mortar', indirect: true, from: { r: 1, c: 1 }, target: { r: 12, c: 5 } }), fxBase({ vis }))), ['mortar_impact']);
+  jsonEq(sndIds(E.planAttackFx(fxEv({ side: 'b', unitType: 'mortar', indirect: true, from: { r: 1, c: 1 }, target: { r: 12, c: 5 } }), fxBase({ vis }))), Array(5).fill('mortar_impact'));
   // 보이지 않는 곳끼리: 소리 없음
   jsonEq(sndIds(E.planAttackFx(fxEv({ side: 'b', unitType: 'armor', from: { r: 1, c: 1 }, target: { r: 3, c: 3 } }), fxBase({ vis }))), []);
   // 보이는 적이 시야 밖 칸을 직접 사격: 발사 소리만 (명중·빗나감·격파 없음)
@@ -1979,7 +1997,7 @@ test('AI 위험: 후퇴할 곳이 막힌 칸(맵 끝·구석·습지 옆 기갑)
   const art = put(st, { id: 'RA', side: 'ru', type: 'artillery', r: 8, c: 8 });
   const { G, ctx } = aiCtx(st, 'ru');
   const N2 = 16 * 16;
-  const flat = (v) => ({ dmg: new Float64Array(N2).fill(v), direct: new Float64Array(N2).fill(v), artyP: new Float64Array(N2) });
+  const flat = (v) => ({ dmg: new Float64Array(N2).fill(v), direct: new Float64Array(N2).fill(v), artyP: new Float64Array(N2), mortP: new Float64Array(N2) });
   const risk = (u, r, c, mult = 1) => {
     G.u = u; G.pos = { r, c }; G.mult = mult;
     return run('symV2RetreatRisk(__g.st, __g.ctx, __g.u, __g.pos, 0, __g.mult)');
@@ -2725,11 +2743,11 @@ test('[데모2·간접] 중심이 빗나가도 이웃이 명중하면 피해와 
   assert.ok(ev2.some((e) => e.type === 'miss')); assert.equal(st2.units.find((u) => u.id === 'S1').acted, true);
 });
 
-test('[데모2·간접] 박격포는 중심 한 칸만, 체력이 줄면 주사위 수가 줄고 최소 1개, 사거리·대상 칸은 classic 과 같음', () => {
+test('[데모2·간접] 박격포는 십자 5칸(대각선 제외), 체력이 줄면 주사위 수가 줄고 최소 1개, 사거리·대상 칸은 classic 과 같음', () => {
   const { r, c } = plainRun();
   const st = indBoard([['S1', 0, 'mortar', r, c], ['N1', 1, 'infantry', r, c + 3], ['N2', 1, 'infantry', r, c + 4]]);
   let d = E.computeHitChance(st, 'S1', { r, c: c + 3 }).dice;
-  jsonEq(d.area.map((x) => x.id), ['N1'], '박격포는 이웃 칸 없음');
+  jsonEq(d.area.map((x) => x.id), ['N1', 'N2'], '붙은 칸 포함');
   st.units.find((u) => u.id === 'S1').hp = 1;
   d = E.computeHitChance(st, 'S1', { r, c: c + 3 }).dice;
   assert.equal(d.count, 1); assert.equal(d.minApplied, true);

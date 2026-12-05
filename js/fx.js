@@ -35,10 +35,10 @@ const FX = {
   // 간접 사격. flight: [최소, 최대] 비행 시간, perCell: 거리 1칸당, apex: 포물선 높이(칸), fogLand: 시야 밖 발사일 때 착탄까지 고정 시간
   // 포탄 모양 (칸 배수): 길이, 폭/길이, 연기 꼬리 길이(포탄 길이 배수), 화면 최소 길이(px)
   shellShape: { artillery: { len: 0.25, wid: 0.333, tail: 2.6 }, mortar: { len: 0.15, wid: 0.55, tail: 1.3 }, minPx: 6 },
-  mortar: { flash: 0.24, smoke: 0.3, ring: 0.5, flight: [400, 700], perCell: 70, apex: 1.1, blast: 0.55, fogLand: 450 },
+  mortar: { flash: 0.24, smoke: 0.3, ring: 0.5, flight: [400, 700], perCell: 70, apex: 1.1, blast: 0.55, nbBlast: 0.35, fogLand: 450 },
   artillery: { flash: 0.4, smoke: 0.55, ring: 0.9, flight: [500, 800], perCell: 55, apex: 1.8, blast: 0.8, nbBlast: 0.5, fogLand: 550 },
 };
-const FX_DIRS = [[-1, 0], [0, 1], [1, 0], [0, -1]];   // 포병 주변 4칸 확산 순서 (위 → 오른쪽 → 아래 → 왼쪽)
+const FX_DIRS = [[-1, 0], [0, 1], [1, 0], [0, -1], [-1, 1], [1, 1], [1, -1], [-1, -1]];   // 주변 칸 확산 순서: 상하좌우(박격포) → 대각선(포병만)
 
 /** 연출 전용 난수 (mulberry32). 게임 난수와 완전히 분리 */
 function fxRng(seed) {
@@ -162,13 +162,14 @@ function planAttackFx(ev, o) {
       }
       if (!rm) shakes.push({ at: land, kind, ...FX.shake[kind] });
     }
-    // 포병 명중: 주변 4칸에 0.1초 간격으로 퍼짐 (보이는 칸만. 대상 칸이 안 보이면 보이는 피해가 있는 칸만)
+    // 명중: 주변 칸(박격포 4, 포병 8)에 0.1초 간격으로 퍼짐 (보이는 칸만. 대상 칸이 안 보이면 보이는 피해가 있는 칸만)
     const dmgAt = (p) => o.dmg.some((d) => d.pos.r === p.r && d.pos.c === p.c);
     const slot = new Map();
-    if (art && ev.hit) {
-      FX_DIRS.forEach(([a, b], k) => {
+    if (ev.hit) {
+      const dirs = FX_DIRS.slice(0, art ? 8 : 4), gap = FX.splashGap * 4 / dirs.length;   // 퍼지는 전체 시간은 면적과 무관
+      dirs.forEach(([a, b], k) => {
         const q = { r: ev.target.r + a, c: ev.target.c + b };
-        const at = land + FX.splashGap * (k + 1);
+        const at = land + gap * (k + 1);
         slot.set(q.r * N + q.c, at);
         if (!see(q) || !(tVis || dmgAt(q))) return;
         const P = C(q);

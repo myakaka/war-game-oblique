@@ -16,6 +16,10 @@ const GAME_CONFIG = {
 /* =========================== 2. 유틸 =========================== */
 let N = SCENARIOS[0].map.length;   // 지도 한 변의 칸 수 (loadScenario 가 갱신)
 const DIRS = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+/** 간접 화력 피탄 범위의 주변 칸 (중심 제외). UNIT_TYPES.<병종>.blast: 'cross' = 상하좌우, 'square' = 3×3 */
+const BLAST_OFFSETS = { cross: DIRS, square: [...DIRS, [-1, -1], [-1, 1], [1, -1], [1, 1]] };
+const blastOffsets = (typeKey) => BLAST_OFFSETS[GAME_CONFIG.UNIT_TYPES[typeKey].blast] || [];
+const blastCells = (typeKey, p) => blastOffsets(typeKey).map(([dr, dc]) => ({ r: p.r + dr, c: p.c + dc })).filter((q) => inBounds(q.r, q.c));
 const _distCache = new Map();   // 지도별 거리 지도 캐시 (distanceField)
 const _rushCache = new Map();   // 지도별 도하 거리 캐시 (rushDistance)
 const idx = (r, c) => r * N + c;
@@ -1452,7 +1456,9 @@ function getAttackableTiles(state, unitId) {
  * 간접 화력이 없는 판에서는 직접 사격 후퇴만 일어난다 (같은 코드가 자연스럽게 그렇게 동작).
  */
 const sgn = (x) => (x > 0) - (x < 0);
-/** 후퇴 방향 [dr, dc]. 직접 사격: 공격자 반대 (행·열 차이 중 큰 쪽 축, 같으면 세로). 포병 주변 칸: 폭발 중심에서 멀어지는 방향 */
+/** 이 병종의 공격에는 물러나지 않는 병종인가 (UNIT_TYPES.<공격 병종>.noPush: 박격포 → 기갑). 제압에는 영향 없음 */
+const pushImmune = (attackerType, victimType) => (GAME_CONFIG.UNIT_TYPES[attackerType].noPush || []).includes(victimType);
+/** 후퇴 방향 [dr, dc]. 직접 사격: 공격자 반대 (행·열 차이 중 큰 쪽 축, 같으면 세로). 피탄 주변 칸: 폭발 중심에서 멀어지는 방향 */
 function retreatDir(attacker, u, impact, splash) {
   if (splash) return [sgn(u.r - impact.r), sgn(u.c - impact.c)];
   const dr = u.r - attacker.r, dc = u.c - attacker.c;
@@ -1492,6 +1498,7 @@ function resolveRetreats(state, attacker, impact, hits) {
       else { u.suppressed = R.SUPPRESS_TURNS; events.push({ type: 'suppressed', unitId: u.id, side: u.side, unitType: u.type, pos: { r: u.r, c: u.c }, turns: R.SUPPRESS_TURNS }); }
       continue;
     }
+    if (pushImmune(attacker.type, u.type)) continue;
     const dir = retreatDir(attacker, u, impact, at.indirect && h.splash);
     const from = { r: u.r, c: u.c };
     const to = retreatTarget(state, u, dir);
@@ -1551,8 +1558,8 @@ function resolveAttack(state, attackerId, targetPos, rng = Math.random) {
     const center = getUnitAt(state, targetPos.r, targetPos.c);
     const landed = (u) => !unitHits || unitHits.find((h) => h.id === u.id).hit;   // 데모 2 간접 화력: 빗나간 유닛은 피해·후퇴·제압 없음
     if (center && landed(center)) hits.push({ unit: center, amount: calcDamage(a, center), splash: false });
-    if (ut.indirect && ut.splash !== false) {   // 포병: 인접 4칸 (적·아군 모두). 박격포는 한 칸만
-      for (const [dr, dc] of DIRS) {
+    if (ut.indirect) {   // 피탄 범위의 주변 칸 (적·아군 모두): 박격포 십자, 포병 3×3
+      for (const [dr, dc] of blastOffsets(a.type)) {
         const o = getUnitAt(state, targetPos.r + dr, targetPos.c + dc);
         if (o && landed(o)) hits.push({ unit: o, amount: GAME_CONFIG.COMBAT.splashDamage, splash: true });
       }
@@ -2024,7 +2031,7 @@ function aiShellValueAt(ctx, cov, i, occ) {
   const p = posOf(i);
   const center = occ.get(i) || null;
   let adj = 0;
-  for (const q of nbrs4(p)) if (occ.has(idx(q.r, q.c))) adj++;
+  for (const q of blastCells('artillery', p)) if (occ.has(idx(q.r, q.c))) adj++;
   if (!center && !adj) return 0;
   const fogged = !aiEnemySeesEstimate(ctx, p);
   const enemy = enemyOf(ctx.side);
@@ -2048,7 +2055,7 @@ function aiMakeShellEval(state, ctx, u) {
   const base = [];
   const seen = new Set();
   for (const a of others) {
-    for (const p of [a, ...nbrs4(a)]) {
+    for (const p of [a, ...blastCells('artillery', a)]) {
       const i = idx(p.r, p.c);
       if (seen.has(i) || !cov.cover.has(i)) continue;
       seen.add(i);
@@ -2058,10 +2065,10 @@ function aiMakeShellEval(state, ctx, u) {
   base.sort((a, b) => b.v - a.v);
   const fn = (pos) => {
     let m = 0;
-    for (const b of base) { if (manhattan(b, pos) <= 1) continue; m = b.v; break; }   // pos 와 무관한 중심 칸의 최댓값
+    for (const b of base) { if (Math.max(Math.abs(b.r - pos.r), Math.abs(b.c - pos.c)) <= 1) continue; m = b.v; break; }   // pos 와 무관한 중심 칸의 최댓값
     const occ2 = new Map(occ);
     occ2.set(idx(pos.r, pos.c), { ...u, r: pos.r, c: pos.c });
-    for (const p of [pos, ...nbrs4(pos)]) m = Math.max(m, aiShellValueAt(ctx, cov, idx(p.r, p.c), occ2));
+    for (const p of [pos, ...blastCells('artillery', pos)]) m = Math.max(m, aiShellValueAt(ctx, cov, idx(p.r, p.c), occ2));
     return m;
   };
   fn.cover = cov;
@@ -2427,9 +2434,9 @@ function aiScoreAttack(state, ctx, u, from, tg, movedAttack = false) {
   } else if (tg.kind === 'blind') {
     s += W.blindFire * (1 - tg.age / (AI.BLIND_FIRE_MAX_AGE + 1));
   }
-  if (t.indirect && t.splash !== false) {
+  if (t.indirect) {
     const splash = C.COMBAT.splashDamage;
-    for (const [dr, dc] of DIRS) {
+    for (const [dr, dc] of blastOffsets(u.type)) {
       const o = getUnitAt(state, tg.r + dr, tg.c + dc);
       if (!o) continue;
       const po = diceInd ? pOf(o) : p;   // 데모 2: 이웃 유닛마다 자기 필요한 숫자로 따진 확률
