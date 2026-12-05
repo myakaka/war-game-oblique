@@ -62,6 +62,18 @@ PROPS.covers.vuhledar = { ...PROPS.covers.hostomel, ditch: { turn: true, ns: 0.3
 PROPS.bushRows = { vuhledar: [[5, 11], [5, 12], [5, 13], [5, 14]] };   // 평지의 방풍림 장식 자리: 숲으로 보이지 않게 낮은 덤불만
 PROPS.noStrip = { vuhledar: ['assets/vuhledar/windbreak.webp'] };       // 세운 나무가 대신하는 평면 띠 그림
 
+/* 대칭 전장. 마을·숲·덤불은 점대칭 칸 (r,c) ↔ (15-r,15-c) 에 같은 종류·크기, 위치는 좌우를 뒤집어 놓음 (그림 자체는 돌리지 않음) */
+PROPS.squads.symmetric = PROPS.squads.vuhledar;
+PROPS.unitScale.symmetric = PROPS.unitScale.hostomel;
+PROPS.faceCenter.symmetric = ['ru'];
+PROPS.symmetric = { forest: PROPS.hostomel.forest };
+PROPS.mirror = { symmetric: true };
+// 마을 6칸. 아래쪽(9행)과 그 짝은 거점의 유닛을 덜 가리게 9행만 작게
+PROPS.landmarks.symmetric = [['building_e', 6, 7, 0.95], ['building_f', 6, 8, 0.95], ['building_e', 7, 6, 0.95], ['building_e', 8, 9, 0.95],
+  ['building_f', 9, 7, 0.7], ['building_e', 9, 8, 0.7]];
+PROPS.openCells.symmetric = [[7, 7], [7, 8], [8, 7], [8, 8], [8, 2], [7, 13]];   // 거점 칸은 비움
+PROPS.covers.symmetric = PROPS.covers.vuhledar;
+
 const cellHeight = (cell, squash = VIEW.squash) => Math.round(cell * squash);
 /** 실제 압축 비율 (칸 높이를 정수 px 로 맞춘 뒤의 값) */
 const viewRatio = (cell) => (cell > 0 ? cellHeight(cell) / cell : VIEW.squash);

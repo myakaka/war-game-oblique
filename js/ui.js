@@ -1024,10 +1024,12 @@
       if (oblique && ((PROPS.bushRows || {})[GAME_CONFIG.SCENARIO_ID] || []).some(([br, bc]) => br === r && bc === c)) {
         for (const [x, y] of [[0.02, 0.1], [0.34, 0.04], [0.64, 0.12]]) el.lastChild.insertAdjacentHTML('beforebegin', `<img class="prop prop-forest" src="assets/oblique/tree_e.png" style="width:38%;left:${x * 100}%;bottom:calc(var(--cell) * ${y})" alt="" draggable="false">`);
       }
+      const mir = oblique && !!(PROPS.mirror || {})[GAME_CONFIG.SCENARIO_ID] && i >= N * N / 2;   // 점대칭 장식: 아래 절반은 짝 칸의 난수를 쓰고 좌우를 뒤집음
+      const hr = mir ? N - 1 - r : r, hc = mir ? N - 1 - c : c;
       const open = ((PROPS.openCells || {})[GAME_CONFIG.SCENARIO_ID] || []).some(([or, oc]) => or === r && oc === c);
       if (art && !covered && !open) {
-        const key = terrainAt(r, c).key, j = (n) => (((r * 73856093) ^ (c * 19349663) ^ (n * 83492791)) >>> 0) % 1000 / 1000 - 0.5;   // 칸마다 고정된 -0.5~0.5
-        const put = (name, w, left, bottom) => el.lastChild.insertAdjacentHTML('beforebegin', `<img class="prop prop-${name.startsWith('tree') ? 'forest' : key}" src="assets/oblique/${name}.png" style="width:${w * 100}%;left:${left * 100}%;bottom:calc(var(--cell) * ${bottom.toFixed(3)})" alt="" draggable="false">`);
+        const key = terrainAt(r, c).key, j = (n) => (((hr * 73856093) ^ (hc * 19349663) ^ (n * 83492791)) >>> 0) % 1000 / 1000 - 0.5;   // 칸마다 고정된 -0.5~0.5
+        const put = (name, w, left, bottom) => el.lastChild.insertAdjacentHTML('beforebegin', `<img class="prop prop-${name.startsWith('tree') ? 'forest' : key}" src="assets/oblique/${name}.png" style="width:${w * 100}%;left:${(mir ? 1 - w - left : left) * 100}%;bottom:calc(var(--cell) * ${bottom.toFixed(3)})" alt="" draggable="false">`);
         if (key === 'forest') PROPS.trees.forEach(([x, y], k) => {   // 숲: 세 그루
           const [name, w] = art[Math.floor((j(k + 3) + 0.5) * art.length) % art.length];
           put(name, w, x + (0.4 - w) / 2 + j(k + 11) * 0.16, y + j(k + 17) * 0.08);
@@ -1052,8 +1054,8 @@
       }
       if (PROPS.on && VIEW.squash < 1 && PROPS[GAME_CONFIG.SCENARIO_ID] && terrainAt(r, c).key === 'plain'
         && [[-1, 0], [1, 0], [0, -1], [0, 1]].some(([dr, dc]) => r + dr >= 0 && r + dr < N && c + dc >= 0 && c + dc < N && terrainAt(r + dr, c + dc).key === 'city')) {   // 마을 둘레 평지: 군데군데 덤불
-        const h = (n) => (((r * 19349663) ^ (c * 83492791) ^ (n * 73856093)) >>> 0) % 1000 / 1000;
-        if (h(1) < 0.45) el.lastChild.insertAdjacentHTML('beforebegin', `<img class="prop prop-forest" src="assets/oblique/tree_e.png" style="width:${28 + h(2) * 24}%;left:${h(3) * 70}%;bottom:calc(var(--cell) * ${(h(4) * 0.3).toFixed(3)})" alt="" draggable="false">`);
+        const h = (n) => (((hr * 19349663) ^ (hc * 83492791) ^ (n * 73856093)) >>> 0) % 1000 / 1000;
+        if (h(1) < 0.45) el.lastChild.insertAdjacentHTML('beforebegin', `<img class="prop prop-forest" src="assets/oblique/tree_e.png" style="width:${28 + h(2) * 24}%;left:${mir ? 100 - (28 + h(2) * 24) - h(3) * 70 : h(3) * 70}%;bottom:calc(var(--cell) * ${(h(4) * 0.3).toFixed(3)})" alt="" draggable="false">`);
       }
       el.addEventListener('pointerdown', (e) => { ui.pointer = e.pointerType === 'touch' ? 'touch' : 'mouse'; });
       boardEl.appendChild(el);
