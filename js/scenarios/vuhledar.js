@@ -63,7 +63,7 @@ SCENARIOS.push({
     { round: 0, side: 'ua', type: 'infantry', pos: [13, 5] }, { round: 0, side: 'ua', type: 'infantry', pos: [12, 8] }, { round: 0, side: 'ua', type: 'infantry', pos: [13, 9] },
     { round: 0, side: 'ua', type: 'armor', pos: [10, 7] },
     { round: 0, side: 'ua', type: 'antitank', pos: [11, 6] }, { round: 0, side: 'ua', type: 'antitank', pos: [11, 8] },
-    { round: 0, side: 'ua', type: 'artillery', pos: [14, 7] },
+    { round: 0, side: 'ua', type: 'artillery', pos: [14, 9] },
     { round: 0, side: 'ua', type: 'mortar', pos: [14, 5] },
     { round: 0, side: 'ua', type: 'signal', pos: [14, 10] },
     // 러시아군 (공격, 위쪽): 고정 배치. 포병 없음 (간접 화력은 박격포 1기뿐)

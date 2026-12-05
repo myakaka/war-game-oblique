@@ -107,6 +107,11 @@ PROPS.windows = {
   building_f: { ar: 633 / 900, spots: [[0.22, 0.61], [0.47, 0.63], [0.73, 0.59]], ruin: true },
 };
 
+/* 한 방향만 막는 엄폐물(정면형): 유닛을 막는 쪽의 반대편에 바짝 붙임. 사방 엄폐(구덩이·덤불·도랑·잔해)는 가운데 그대로.
+   hug = 정면 방향(0 북·90 동·180 남·270 서) → [가로, 세로] 이동 (칸 크기 배). 남향은 엄폐물을 유닛 앞(위 층)에 그림 */
+PROPS.facing = ['sandbag', 'rock', 'wall', 'wreck'];
+PROPS.hug = { 0: [0, -0.08], 90: [0.17, 0], 180: [0, -0.01], 270: [-0.17, 0] };
+
 const cellHeight = (cell, squash = VIEW.squash) => Math.round(cell * squash);
 /** 실제 압축 비율 (칸 높이를 정수 px 로 맞춘 뒤의 값) */
 const viewRatio = (cell) => (cell > 0 ? cellHeight(cell) / cell : VIEW.squash);

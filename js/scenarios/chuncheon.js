@@ -52,7 +52,7 @@ SCENARIOS.push({
     { round: 0, side: 'south', type: 'infantry', pos: [9, 6] }, { round: 0, side: 'south', type: 'infantry', pos: [10, 6] },
     { round: 0, side: 'south', type: 'infantry', pos: [9, 12] },
     { round: 0, side: 'south', type: 'antitank', pos: [9, 7] }, { round: 0, side: 'south', type: 'antitank', pos: [9, 11] },
-    { round: 0, side: 'south', type: 'artillery', pos: [9, 5] }, { round: 0, side: 'south', type: 'artillery', pos: [9, 13] },
+    { round: 0, side: 'south', type: 'artillery', pos: [9, 4] }, { round: 0, side: 'south', type: 'artillery', pos: [9, 13] },
     { round: 0, side: 'south', type: 'signal', pos: [9, 9] },
     { round: 0, side: 'south', type: 'recon', pos: [8, 9] },
   ],

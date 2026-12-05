@@ -1985,7 +1985,7 @@ test('AI 위험: 후퇴할 곳이 막힌 칸(맵 끝·구석·습지 옆 기갑)
     return run('symV2RetreatRisk(__g.st, __g.ctx, __g.u, __g.pos, 0, __g.mult)');
   };
   ctx.v2.maps = () => flat(1);
-  const interior = risk(art, 8, 8), edge = risk(art, 15, 8), corner = risk(art, 15, 0);
+  const interior = risk(art, 13, 8), edge = risk(art, 15, 8), corner = risk(art, 15, 0);
   assert.equal(interior, 0);
   assert.ok(edge > interior && corner > edge, `${interior} < ${edge} < ${corner}`);
   const armor = { id: 'RT', side: 'ru', type: 'armor', hp: 4 };
@@ -2124,7 +2124,7 @@ test('우글레다르: 데이터가 요청한 표와 같음 (지도, 거점 묶�
   assert.ok(!s.deployments.some((d) => d.side === 'ru' && d.type === 'artillery'), '러시아군은 포병 없음');
   const at = (side, type) => [...s.deployments.filter((d) => d.side === side && d.type === type).map((d) => [...d.pos].join(','))];
   assert.deepEqual(at('ua', 'infantry'), ['13,5', '12,8', '13,9']); assert.deepEqual(at('ua', 'antitank'), ['11,6', '11,8']);
-  assert.deepEqual(at('ua', 'artillery'), ['14,7']); assert.deepEqual(at('ua', 'mortar'), ['14,5']); assert.deepEqual(at('ru', 'mortar'), ['0,7']);
+  assert.deepEqual(at('ua', 'artillery'), ['14,9']); assert.deepEqual(at('ua', 'mortar'), ['14,5']); assert.deepEqual(at('ru', 'mortar'), ['0,7']);
   assert.deepEqual(at('ru', 'armor'), ['1,5', '0,6', '1,9', '0,9', '1,12', '0,12']);
   assert.deepEqual({ ...s.activations }, { def: 4, att: 6 });
   assert.equal(s.firstMover, 'ru'); assert.equal(s.rounds, 10); assert.equal(s.playerSide, 'ua');

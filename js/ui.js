@@ -828,6 +828,10 @@
   function richUnitLook(u) {
     const V = ((scenArt() || {}).visual || {}).units;
     let kind = coverKindOf(u);
+    if (kind && PROPS.on && VIEW.squash < 1 && PROPS.covers[GAME_CONFIG.SCENARIO_ID] && PROPS.facing.includes(kind)) {
+      const c = coverOf(u), h = PROPS.hug[(((c ? c.rot : 0) % 360) + 360) % 360] || [0, 0];
+      return { ...LOOK0, scale: 0.9, dx: h[0], dy: h[1], ring: !!u.exposed };
+    }
     if ((u.type === 'infantry' || u.type === 'recon') && PROPS.on && VIEW.squash < 1 && cells[idx(u.r, u.c)].el.dataset.house) return LOOK0;   // 건물 안: 창 위치가 어긋나지 않게 칸 축소·어둡게를 쓰지 않음
     if (!kind) return LOOK0;
     const TL = DESIGN.rich.terrainLook[kind];
@@ -1047,8 +1051,9 @@
         if (d) {
           const rot = cell.rotation || 0, ns = d.turn && (rot === 90 || rot === 270), w = d.turn ? (ns ? d.ns : d.ew) : d.w;
           const left = ns ? (rot === 90 ? 1 - w - 0.02 : 0.02) : (1 - w) / 2;   // 세로 엄폐물은 정면 쪽 가장자리에 (가운데 유닛을 덜 가림)
-          const bottom = d.turn && !ns ? (rot === 0 ? 0.38 : 0.02) : 0.05;      // 가로 엄폐물은 북향이면 칸 뒤쪽
-          el.lastChild.insertAdjacentHTML('beforebegin', `<img class="prop prop-cover" src="assets/oblique/cover_${cell.skin}${d.turn ? (ns ? '_ns' : '_ew') : ''}.png" style="width:${w * 100}%;left:${left * 100}%;bottom:calc(var(--cell) * ${bottom})${ns && rot === 270 ? ';transform:scaleX(-1)' : ''}" alt="" draggable="false">`);
+          const face = PROPS.facing.includes(cell.skin);
+          const bottom = (d.turn || face) && !ns ? (rot === 0 ? 0.38 : 0.02) : 0.05;      // 가로 엄폐물은 북향이면 칸 뒤쪽
+          el.lastChild.insertAdjacentHTML('beforebegin', `<img class="prop prop-cover${face && rot === 180 ? ' prop-front' : ''}" src="assets/oblique/cover_${cell.skin}${d.turn ? (ns ? '_ns' : '_ew') : ''}.png" style="width:${w * 100}%;left:${left * 100}%;bottom:calc(var(--cell) * ${bottom})${ns && rot === 270 ? ';transform:scaleX(-1)' : ''}" alt="" draggable="false">`);
         }
       }
       if (oblique && ((PROPS.bushRows || {})[GAME_CONFIG.SCENARIO_ID] || []).some(([br, bc]) => br === r && bc === c)) {
