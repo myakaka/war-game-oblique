@@ -1,3 +1,10 @@
+# 참호 안 사선 병사 (2026-12-05, 화면만)
+
+- `js/ui.js` richUnitParts 참호 분기: 사선 뷰에서는 분대 그림을 통로 자리에 세우고 아래를 잘라 흐리고 어둡게, 그림자 없음(`TRENCH_OBLIQUE`). 왼쪽 절반 ru 뒤집기 포함. 평면 뷰는 그대로.
+- 확인: PC 확대 캡처(양 진영). 왼쪽 절반 뒤집기·휴대폰·테스트 미확인.
+
+---
+
 # 소형 전장 철조망 그림 + 덤불 가림 수정 (2026-12-05, 화면만)
 
 - `assets/oblique/wire_ew.png`(원본 assets/_raw/oblique/). `PROPS.wire`, css `.prop-wire`(진하게·세로 1.35배), rich-map `noWire`.

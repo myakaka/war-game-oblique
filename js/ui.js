@@ -705,6 +705,7 @@
     const art = scenArt();
     return (ROLE(side) === 'att') !== !!(art && art.flipFacing) ? 180 : 0;
   }
+  const TRENCH_OBLIQUE = { scale: 0.74, show: 0.62, sink: 1.2, dim: 0.8 };   // 참호 안 사선 병사: 분대 크기에 곱하는 배율, 보이는 윗부분 비율, 아래로 내리는 양(40 좌표), 밝기
   function richUnitParts(side, type, opts = {}) {
     const D = DESIGN.side[ROLE(side)], RU = DESIGN.rich;
     let U = RU.units[type] || RU.units.infantry;
@@ -739,11 +740,19 @@
       const f = w / im.w, k = opts.soldiers.k / (usc && usc !== 1 ? usc : 1), bd = richBaseDeg(side);   // 낱장 크기는 통로 폭 기준이라 전체 배율의 영향을 받지 않게
       body = `<g transform="translate(20 20) scale(${opts.soldiers.ringScale}) translate(-20 -20)">${body}</g>`;
       let sg = '';
-      opts.soldiers.list.forEach((s, i) => {
+      const sq = PROPS.on && q < 1 && (PROPS.squads[GAME_CONFIG.SCENARIO_ID] || {})[`${side}:${type}`];
+      if (sq) {   // 사선 뷰: 사선 병사를 통로 자리에 세움 (회전 없음, 다리는 참호에 가려 잘라냄). 인원은 참호 밖 분대와 같음
+        const slots = sq.length === 1 ? [opts.soldiers.list[1]] : opts.soldiers.list.slice(0, sq.length);
+        const k2 = (us === 1 ? 1 : us) * TRENCH_OBLIQUE.scale, show = TRENCH_OBLIQUE.show;
+        slots.map((p, i) => ({ p, a: sq[i] })).sort((a, b) => a.p.y - b.p.y).forEach(({ p, a: [name, sh] }) => {
+          const hh = sh * k2, ww = 40 * k2, x = 20 + p.x * CS, ground = 40 - (20 - p.y * CS) * q + TRENCH_OBLIQUE.sink;   // 칸 바닥 좌표 → 눌린 화면
+          sg += `<svg x="${(x - ww / 2).toFixed(2)}" y="${(ground - hh * show).toFixed(2)}" width="${ww.toFixed(2)}" height="${(hh * show).toFixed(2)}" overflow="hidden" style="filter:brightness(${TRENCH_OBLIQUE.dim});-webkit-mask-image:linear-gradient(#000 62%,transparent);mask-image:linear-gradient(#000 62%,transparent)"><image href="assets/oblique/${name}.png" width="${ww.toFixed(2)}" height="${hh.toFixed(2)}" preserveAspectRatio="xMidYMax meet"${opts.flip && (PROPS.faceCenter[GAME_CONFIG.SCENARIO_ID] || []).includes(side) ? ` transform="translate(${ww.toFixed(2)} 0) scale(-1 1)"` : ''}/></svg>`;
+        });
+      } else opts.soldiers.list.forEach((s, i) => {
         const sw = s.img.w * f * k, sh = s.img.h * f * k, cx = 20 + s.x * CS, cy = 20 + s.y * CS;
         sg += `<image href="${esc(s.img.src)}" x="${(cx - sw / 2).toFixed(2)}" y="${(cy - sh / 2).toFixed(2)}" width="${sw.toFixed(2)}" height="${sh.toFixed(2)}" preserveAspectRatio="none"${bd ? ` transform="rotate(${bd} ${cx.toFixed(2)} ${cy.toFixed(2)})"` : ''}/>`;
       });
-      body += `<g data-sold="1" filter="url(#${opts.done ? 'rich-shadow-dim' : 'rich-shadow'})">${sg}</g>`;
+      body += `<g data-sold="1"${sq ? (opts.done ? ' opacity="0.65"' : '') : ` filter="url(#${opts.done ? 'rich-shadow-dim' : 'rich-shadow'})"`}>${sg}</g>`;   // 사선 병사는 그림자 없음 (떠 보임)
     } else if (PROPS.on && VIEW.squash < 1 && ((PROPS.squads[GAME_CONFIG.SCENARIO_ID] || {})[`${side}:${type}`])) {   // 사선 분대: 낱장을 발 위치에 맞춰 세움 (회전 없음)
       const sg = PROPS.squads[GAME_CONFIG.SCENARIO_ID][`${side}:${type}`].map(([name, sh, x, y]) => `<image href="assets/oblique/${name}.png" x="${x - 20}" y="${(y - sh).toFixed(2)}" width="40" height="${sh}" preserveAspectRatio="xMidYMax meet"/>`).join('');
       const flip = opts.flip && (PROPS.faceCenter[GAME_CONFIG.SCENARIO_ID] || []).includes(side);
