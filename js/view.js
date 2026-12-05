@@ -82,6 +82,31 @@ PROPS.skirmish = {};
 PROPS.covers.skirmish = PROPS.covers.vuhledar;
 PROPS.wire = { skirmish: ['wire_ew', 0.98] };   // 사선 철조망: [파일, 너비(칸)]. 있으면 평면 철조망 그림을 그리지 않음
 
+/* 튜토리얼·연습 판. 진영 id 는 ally·enemy: 아군은 ua, 적은 ru 그림. 마을(=거점)은 뒤쪽 두 칸만 건물, 앞쪽은 비움 */
+for (const id of ['tutorial', 'tutorialPractice']) {
+  PROPS.squads[id] = Object.fromEntries(Object.entries(PROPS.squads.vuhledar).map(([k, v]) => [k.replace('ua:', 'ally:').replace('ru:', 'enemy:'), v]));
+  PROPS.unitScale[id] = PROPS.unitScale.hostomel;
+  PROPS.faceCenter[id] = ['enemy'];
+  PROPS[id] = { forest: PROPS.hostomel.forest };
+}
+PROPS.mirror.tutorialPractice = true;
+PROPS.landmarks.tutorial = [['building_e', 1, 4, 0.95], ['building_f', 1, 5, 0.95]];
+PROPS.landmarks.tutorialPractice = [['building_e', 3, 3, 0.95], ['building_f', 3, 4, 0.95]];
+PROPS.openCells.tutorial = [[2, 4], [2, 5]];
+PROPS.openCells.tutorialPractice = [[4, 3], [4, 4]];
+
+/* 건물 칸의 보병·정찰은 창문에 총구만(폐허는 상반신) (진영·병종은 받침 원과 배지로 구분). ar = 그림 높이/너비, spots = [가로 위치, 창 가운데 높이, 'broken'(이미 깨져 어두운 창)] (그림 비율, 위에서부터). gun = 총구 그림(window_muzzle.png, window_gun.png 에서 총구만 자른 것): size 너비(건물 너비 비율), anchor 창에 맞출 점 */
+PROPS.windows = {
+  gun: { size: 0.07, ar: 288 / 420, anchor: [0.5, 0.5] },
+  soldier: { size: 0.22, show: 0.66 },   // ruin: true 건물(지붕 없는 폐허)은 총구 대신 앞벽 뒤의 병사 상반신. size 폭(건물 너비 비율), show 보이는 윗부분. spots = 앞벽 윗선
+  building_a: { ar: 734 / 900, spots: [[0.17, 0.57], [0.36, 0.57], [0.83, 0.57]] },
+  building_b: { ar: 733 / 900, spots: [[0.245, 0.75], [0.755, 0.75]] },
+  building_c: { ar: 748 / 900, spots: [[0.12, 0.61], [0.33, 0.61], [0.68, 0.61]] },
+  building_d: { ar: 577 / 900, spots: [[0.18, 0.75], [0.83, 0.75]] },
+  building_e: { ar: 706 / 900, spots: [[0.177, 0.555], [0.369, 0.555], [0.851, 0.555, 'broken']] },
+  building_f: { ar: 633 / 900, spots: [[0.22, 0.61], [0.47, 0.63], [0.73, 0.59]], ruin: true },
+};
+
 const cellHeight = (cell, squash = VIEW.squash) => Math.round(cell * squash);
 /** 실제 압축 비율 (칸 높이를 정수 px 로 맞춘 뒤의 값) */
 const viewRatio = (cell) => (cell > 0 ? cellHeight(cell) / cell : VIEW.squash);

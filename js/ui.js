@@ -736,7 +736,26 @@
     const US = PROPS.on && q < 1 && PROPS.unitScale[GAME_CONFIG.SCENARIO_ID];
     const us = US ? (US[type] || (type === 'infantry' || type === 'recon' ? US.soldier : US.other)) : 1;
     const shrink = (s, fy) => (us === 1 ? s : `<g transform="translate(20 ${fy}) scale(${us}) translate(-20 -${fy})">${s}</g>`);   // (20, fy) 를 고정점으로 줄임
-    if (opts.soldiers) {   // 참호 안: 군인 낱장 3개를 통로 모양대로 (링은 줄여서 표시용으로만)
+    const wsq = opts.house && PROPS.on && q < 1 && (type === 'infantry' || type === 'recon') && (PROPS.squads[GAME_CONFIG.SCENARIO_ID] || {})[`${side}:${type}`];
+    if (wsq) {   // 건물 안: 창문에 총구만 (장비 병종은 건물 앞에 그대로)
+      const [name, bw0, bl, bb] = opts.house.split(' '), H = PROPS.windows[name], W = 40 * bw0, X = 40 * bl, top0 = 40 - 40 * bb - W * H.ar;
+      let sg = '';
+      const flip = opts.flip && (PROPS.faceCenter[GAME_CONFIG.SCENARIO_ID] || []).includes(side);
+      if (H.ruin) wsq.map((m, i) => ({ m, p: H.spots[i] })).sort((a, b) => a.p[1] - b.p[1]).forEach(({ m: [img, sh], p: [fx, fy] }) => {
+        const S = PROPS.windows.soldier, sw = W * S.size, hh = sw * Math.max(sh, 27) / 27, vh = hh * S.show;
+        sg += `<svg x="${(X + fx * W - sw / 2).toFixed(2)}" y="${(top0 + fy * W * H.ar - vh).toFixed(2)}" width="${sw.toFixed(2)}" height="${vh.toFixed(2)}" overflow="hidden" style="overflow:hidden"><image href="assets/oblique/${img}.png" width="${sw.toFixed(2)}" height="${hh.toFixed(2)}" preserveAspectRatio="xMidYMin meet"${flip ? ` transform="translate(${sw.toFixed(2)} 0) scale(-1 1)"` : ''}/></svg>`;
+      });
+      else H.spots.slice(0, wsq.length).forEach(([fx, fy, broken]) => {   // 총구만: 그림의 어두운 실내 부분을 창에 맞춤 (그림은 왼쪽 아래를 겨눔, 오른쪽 창은 뒤집음)
+        const G = PROPS.windows.gun, x = X + fx * W, y = top0 + fy * W * H.ar, gw = W * G.size, gh = gw * G.ar;
+        if (!broken) {   // 멀쩡한 창: 두 짝의 유리가 깨져 안이 어두워 보이게
+          const P = (pts) => pts.map(([u, v]) => `${(x + u * W).toFixed(2)},${(y + v * W).toFixed(2)}`).join(' ');
+          sg += `<polygon points="${P([[-0.04, -0.045], [-0.012, -0.035], [-0.004, -0.047], [-0.003, 0.012], [-0.016, 0.04], [-0.028, 0.026], [-0.04, 0.043]])}" fill="#14130f" opacity="0.88"/>`
+            + `<polygon points="${P([[0.004, -0.018], [0.018, -0.04], [0.025, -0.026], [0.04, -0.03], [0.039, 0.043], [0.004, 0.044]])}" fill="#14130f" opacity="0.72"/>`;
+        }
+        sg += `<g transform="translate(${x.toFixed(2)} ${y.toFixed(2)})${fx > 0.6 ? ' scale(-1 1)' : ''}"><image href="assets/oblique/window_muzzle.png" x="${(-G.anchor[0] * gw).toFixed(2)}" y="${(-G.anchor[1] * gh).toFixed(2)}" width="${gw.toFixed(2)}" height="${gh.toFixed(2)}"/></g>`;
+      });
+      body += `<g data-win="1"${opts.done ? ' opacity="0.65"' : ''} style="filter:brightness(0.95) saturate(0.8)">${sg}</g>`;
+    } else if (opts.soldiers) {   // 참호 안: 군인 낱장 3개를 통로 모양대로 (링은 줄여서 표시용으로만)
       const f = w / im.w, k = opts.soldiers.k / (usc && usc !== 1 ? usc : 1), bd = richBaseDeg(side);   // 낱장 크기는 통로 폭 기준이라 전체 배율의 영향을 받지 않게
       body = `<g transform="translate(20 20) scale(${opts.soldiers.ringScale}) translate(-20 -20)">${body}</g>`;
       let sg = '';
@@ -809,6 +828,7 @@
   function richUnitLook(u) {
     const V = ((scenArt() || {}).visual || {}).units;
     let kind = coverKindOf(u);
+    if ((u.type === 'infantry' || u.type === 'recon') && PROPS.on && VIEW.squash < 1 && cells[idx(u.r, u.c)].el.dataset.house) return LOOK0;   // 건물 안: 창 위치가 어긋나지 않게 칸 축소·어둡게를 쓰지 않음
     if (!kind) return LOOK0;
     const TL = DESIGN.rich.terrainLook[kind];
     if (TL) return { ...LOOK0, scale: TL.scale ?? 1, dark: TL.dark ?? 1, alpha: TL.alpha ?? 1, fade: TL.fade ?? 0 };
@@ -1069,6 +1089,8 @@
         const h = (n) => (((hr * 19349663) ^ (hc * 83492791) ^ (n * 73856093)) >>> 0) % 1000 / 1000;
         if (h(1) < 0.45) el.lastChild.insertAdjacentHTML('beforebegin', `<img class="prop prop-forest" src="assets/oblique/tree_e.png" style="width:${28 + h(2) * 24}%;left:${mir ? 100 - (28 + h(2) * 24) - h(3) * 70 : h(3) * 70}%;bottom:calc(var(--cell) * ${(h(4) * 0.3).toFixed(3)})" alt="" draggable="false">`);
       }
+      const house = oblique && [...el.querySelectorAll(':scope > img.prop')].find((im) => PROPS.windows[(/oblique\/(\w+)\.png/.exec(im.getAttribute('src')) || [])[1]]);   // 이 칸에 선 건물 (창문 배치용)
+      if (house) el.dataset.house = [/oblique\/(\w+)\.png/.exec(house.getAttribute('src'))[1], parseFloat(house.style.width) / 100, parseFloat(house.style.left) / 100 || 0, parseFloat((/\*\s*([\d.]+)/.exec(house.style.bottom) || [])[1]) || 0].join(' ');
       el.addEventListener('pointerdown', (e) => { ui.pointer = e.pointerType === 'touch' ? 'touch' : 'mouse'; });
       boardEl.appendChild(el);
       cells.push({ el, dyn: el.lastChild });
@@ -1330,7 +1352,7 @@
     }
     const coolHtml = concHtml + suppHtml + (cool ? `<div class="cool-badge" aria-hidden="true"><span>${esc(t('cool.badge', { n: cool }))}</span></div>${u.type === 'artillery' ? '<div class="cool-smoke" aria-hidden="true"><i></i><i></i><i></i></div>' : ''}` : '');
     if (rich.on) {   // 그림 층 + 맨 위 층(배지·체력·완료): 아래 칸 유닛 그림이 위 칸 배지를 덮지 않게
-      const L = richUnitLook(u), p = richUnitParts(u.side, u.type, { hp: u.hp, selected, done, angle: rich.angle.get(u.id) || 0, exposed: !!L.ring, soldiers: soldierLayout(u), flip: u.c < N / 2 });
+      const L = richUnitLook(u), p = richUnitParts(u.side, u.type, { hp: u.hp, selected, done, angle: rich.angle.get(u.id) || 0, exposed: !!L.ring, soldiers: soldierLayout(u), flip: u.c < N / 2, house: cells[idx(u.r, u.c)].el.dataset.house });
       return `<div class="unit ${u.side} rich${spent ? ' act-spent' : ''}"><div class="ul" data-r="${p.R}"${L === LOOK0 ? '' : ` style="${lookStyle(L, p.R)}"`}>${richSvg(p.body, `role="img" aria-label="${esc(label)}"`)}</div></div>${coverOverlayHtml(u, L)}<div class="unit-top">${richSvg(p.top)}</div>${coolHtml}`;
     }
     return `<div class="unit ${u.side}${spent ? ' act-spent' : ''}">${unitSvg(u.side, u.type, { hp: u.hp, selected, done, label })}</div>${coolHtml}`;
