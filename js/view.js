@@ -74,6 +74,14 @@ PROPS.landmarks.symmetric = [['building_e', 6, 7, 0.95], ['building_f', 6, 8, 0.
 PROPS.openCells.symmetric = [[7, 7], [7, 8], [8, 7], [8, 8], [8, 2], [7, 13]];   // 거점 칸은 비움
 PROPS.covers.symmetric = PROPS.covers.vuhledar;
 
+/* 소형 전장 (참호전). 병사·엄폐물만 사선 그림, 참호는 평면 그림 유지 */
+PROPS.squads.skirmish = PROPS.squads.vuhledar;
+PROPS.unitScale.skirmish = PROPS.unitScale.hostomel;
+PROPS.faceCenter.skirmish = ['ru'];
+PROPS.skirmish = {};
+PROPS.covers.skirmish = PROPS.covers.vuhledar;
+PROPS.wire = { skirmish: ['wire_ew', 0.98] };   // 사선 철조망: [파일, 너비(칸)]. 있으면 평면 철조망 그림을 그리지 않음
+
 const cellHeight = (cell, squash = VIEW.squash) => Math.round(cell * squash);
 /** 실제 압축 비율 (칸 높이를 정수 px 로 맞춘 뒤의 값) */
 const viewRatio = (cell) => (cell > 0 ? cellHeight(cell) / cell : VIEW.squash);

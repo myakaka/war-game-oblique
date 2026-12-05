@@ -173,6 +173,8 @@ button.active, button[aria-pressed="true"], button[aria-selected="true"], button
 /* 사선 에셋: 안개·격자 위, 표식·유닛(7) 아래. 아래를 칸 바닥에 맞추고 앞 행이 뒤 행을 덮음 */
 .cell .prop { position: absolute; left: 0; bottom: 0; width: 100%; height: auto; z-index: 5; pointer-events: none; }
 .cell .prop-forest { filter: saturate(0.65) brightness(0.8); }   /* 나무: 바탕 사진 색에 맞춤 */
+.cell .prop-wire { filter: brightness(0.55) contrast(1.3) drop-shadow(0 2px 1px rgba(0,0,0,0.7)) drop-shadow(0 0 1px rgba(240,230,200,0.9)); transform: scaleY(1.35); transform-origin: bottom; }
+.cell.fog .prop-wire { filter: brightness(0.35) drop-shadow(0 0 1px rgba(200,200,190,0.6)); }
 #board.rich .cell:has(.unit) .prop-cover, #board.rich .cell.can-move .prop-cover, #board.rich .cell.can-attack .prop-cover, #board.rich .cell.can-fire .prop-cover { opacity: 0.85; }
 .cell.fog .prop { filter: brightness(0.45) saturate(0.5); }
 .cell.can-move .prop, .cell.can-attack .prop, .cell.can-fire .prop, .cell:has(.unit) .prop { opacity: 0.45; }

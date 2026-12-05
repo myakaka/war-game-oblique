@@ -1,3 +1,28 @@
+# 소형 전장 철조망 그림 + 덤불 가림 수정 (2026-12-05, 화면만)
+
+- `assets/oblique/wire_ew.png`(원본 assets/_raw/oblique/). `PROPS.wire`, css `.prop-wire`(진하게·세로 1.35배), rich-map `noWire`.
+- 사선 뷰에서는 평면 덮개 층(`coverOverlayHtml`)을 끔: 덤불이 병사를 가렸음. 사선 엄폐물이 있는 모든 전장에 적용.
+- 아래 두 항목의 "철조망 남음"·"덤불 속 정찰" 은 해결. 남음: 참호 안 병사는 예전 낱장 그림. 휴대폰·전투 진행 미확인.
+
+---
+
+# 소형 전장 철조망 추가 (2026-12-05, 규칙 v24)
+
+- (4,2)·(5,7) 점대칭 2칸 (모두 6칸). rules.js 버전·docs/rules.md 갱신.
+- test 282 통과·실패 0·건너뜀 23. 소형 전장 시드 7건 DIFF(의도, 오류 0) → 기준선 저장. 호스토멜 새 맵 기준선은 여전히 미저장.
+- 직접 플레이 확인 전.
+
+---
+
+# 소형 전장 사선 그림 (2026-12-05, 화면만)
+
+- `js/view.js` PROPS.*.skirmish: 사선 병사·엄폐물 연결. 참호·장식은 평면 그대로.
+- 남음: 철조망 `assets/oblique/wire_ew.png` (프롬프트 docs/oblique/image-prompts-skirmish.md) 받으면 연결.
+- 볼 것: 참호 안 병사는 예전 낱장 그림 그대로. 덤불 속 정찰(7,3)은 그림이 거의 안 보임.
+- 확인: PC 캡처만(유닛을 임시로 옮겨 참호·덤불 확인). 휴대폰·전투·테스트 미확인.
+
+---
+
 # 대칭 전장 사선 그림 (2026-12-05, 화면만)
 
 - 새 그림 없음: 폐허 집·나무·엄폐물·병사 재사용. 거점 6칸은 비움. 왼쪽 절반의 ru 는 좌우 뒤집기.
@@ -107,7 +132,7 @@
 - 사선 뷰는 화면 크기와 무관하게 사진풍 테마가 기본 (ui.js autoTheme). 저장된 테마 선택이 있으면 그것을 따름.
 - 확인: 헤드리스 390x844 안내, 844x390 전투 화면. 실제 휴대폰·터치·성능·테스트 미확인.
 
-## 사선 에셋 적용 (2026-12-03, 미커밋)
+## 사선 에셋 적용 (2026-12-03)
 - assets/oblique/ 건물 6·나무 6·병사 4(infantry_d 는 앞모습이라 미사용). 원본 assets/_raw/oblique/, 프롬프트 docs/oblique/asset-prompts.md.
 - js/view.js PROPS(크기·흩뜨림·startZoom·squads), ui.js buildBoard(장식 배치)·richUnitParts(방어 보병 분대)·startZoomOnOwn, rich-map.js drawDirtTown(네모 도심 사진 대신 흙바닥·흙길). 끄기 ?props=0 (장식·흙바닥·분대·시작 확대 모두).
 - 확인: PC 1280x800 스크린샷만. 클릭·이동·공격 연출, 휴대폰, 성능, 테스트 미확인. 도시 칸 알아보기는 사용자가 확인 예정.
@@ -316,7 +341,7 @@
 - 편성 시험은 `E.setForces(forces)` 후 `simulateGames`로 가능(아직 check.js 옵션 없음).
 
 ---
-# HANDOFF (2026-11-21, 뒤) — 통신 정찰 (rulesVersion 13, 태그 `stable-before-comms-scout`, 미커밋)
+# HANDOFF (2026-11-21, 뒤) — 통신 정찰 (rulesVersion 13, 태그 `stable-before-comms-scout`)
 
 ## 끝난 것
 - 규칙: 통신 +20 명중 보너스 제거(`COMBAT.signalBonus: 0`). 통신이 그 턴의 행동(행동 제한 1회)을 써서 자기 위치에서 6칸 안의 한 지점을 고르면 그 3×3 칸이 **자기 턴이 끝날 때까지** 시야. 이동 뒤 정찰 가능, 하면 그 유닛 행동 끝. classic·dice 공통. 수치는 `RULES.SCOUT {range: 6, radius: 1}`, `UNIT_TYPES.signal.canScout`, dice `commsEffect: 'scout'`.

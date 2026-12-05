@@ -744,6 +744,7 @@ const RICH_MAP = (() => {
     if (o.art.wire && decorImg[o.art.wire.file]) {
       const im = decorImg[o.art.wire.file], ar = (im.naturalWidth || im.width) / (im.naturalHeight || im.height), w = Math.round(cellPx * (o.art.wire.scale || 1.1)), hh = Math.round(w / ar), layer = shrunk(im, w, hh);
       used.wire = true;
+      if (!o.noWire)   // 사선 뷰: 칸에 세운 그림(ui.js)이 대신함
       for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
         if (key(r, c) !== 'wire') continue;
         const h = cellHash(r * 5 + 1, c * 11 + 2), wrot = (h >>> 3) % 2 ? 0 : 180;

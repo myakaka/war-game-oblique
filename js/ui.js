@@ -657,7 +657,7 @@
     rich.bgKey = key;
     const po = {
       noStrip: PROPS.on && VIEW.squash < 1 ? (PROPS.noStrip || {})[GAME_CONFIG.SCENARIO_ID] : null,
-      town, n: N, noCover: !!(PROPS.on && VIEW.squash < 1 && PROPS.covers[GAME_CONFIG.SCENARIO_ID]), size, art: scenArt(), img: richImg(), keyAt: (r, c) => terrainAt(r, c).key,
+      town, n: N, noWire: !!(PROPS.on && VIEW.squash < 1 && (PROPS.wire || {})[GAME_CONFIG.SCENARIO_ID]), noCover: !!(PROPS.on && VIEW.squash < 1 && PROPS.covers[GAME_CONFIG.SCENARIO_ID]), size, art: scenArt(), img: richImg(), keyAt: (r, c) => terrainAt(r, c).key,
       runways: (GAME_CONFIG.OVERLAYS || []).filter((o) => o.kind === 'runway'),
       seed: [...GAME_CONFIG.SCENARIO_ID].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7),
     };
@@ -859,6 +859,7 @@
   /** 칸 위 덮개 층 (모래주머니·덤불: 유닛 위에 그림을 덮어 방벽·잎 뒤에 있는 모습). 은폐 중인 내 유닛에만 */
   function coverOverlayHtml(u, L) {
     if (!L.ov) return '';
+    if (PROPS.on && VIEW.squash < 1 && PROPS.covers[GAME_CONFIG.SCENARIO_ID]) return '';   // 사선 뷰: 평면 덮개 그림은 쓰지 않음 (병사를 가림)
     const c = coverOf(u);
     if (!c || !richImg().decor[c.file]) return '';
     const T = c.tune, mk = 'radial-gradient(circle closest-side,#000 56%,transparent 100%)', mask = c.skin === 'bush' ? `mask-image:${mk};-webkit-mask-image:${mk};` : '';
@@ -1024,6 +1025,8 @@
       if (oblique && ((PROPS.bushRows || {})[GAME_CONFIG.SCENARIO_ID] || []).some(([br, bc]) => br === r && bc === c)) {
         for (const [x, y] of [[0.02, 0.1], [0.34, 0.04], [0.64, 0.12]]) el.lastChild.insertAdjacentHTML('beforebegin', `<img class="prop prop-forest" src="assets/oblique/tree_e.png" style="width:38%;left:${x * 100}%;bottom:calc(var(--cell) * ${y})" alt="" draggable="false">`);
       }
+      const WR = oblique && (PROPS.wire || {})[GAME_CONFIG.SCENARIO_ID];
+      if (WR && terrainAt(r, c).key === 'wire') el.lastChild.insertAdjacentHTML('beforebegin', `<img class="prop prop-wire" src="assets/oblique/${WR[0]}.png" style="width:${WR[1] * 100}%;left:${(1 - WR[1]) * 50}%;bottom:calc(var(--cell) * 0.1)" alt="" draggable="false">`);
       const mir = oblique && !!(PROPS.mirror || {})[GAME_CONFIG.SCENARIO_ID] && i >= N * N / 2;   // 점대칭 장식: 아래 절반은 짝 칸의 난수를 쓰고 좌우를 뒤집음
       const hr = mir ? N - 1 - r : r, hc = mir ? N - 1 - c : c;
       const open = ((PROPS.openCells || {})[GAME_CONFIG.SCENARIO_ID] || []).some(([or, oc]) => or === r && oc === c);

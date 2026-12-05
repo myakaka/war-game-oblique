@@ -1,6 +1,6 @@
 {
  "games": 100,
- "rulesVersion": 21,
+ "rulesVersion": 24,
  "results": {
   "chuncheon easy/normal": {
    "games": 100,
@@ -1482,1401 +1482,6 @@
    }
   },
   "chuncheon trace": "c625a6ebf2622a31f178073aa240f1e27c4f23e4",
-  "skirmish easy/normal": {
-   "games": 100,
-   "errors": 0,
-   "wins": {
-    "ru": 41,
-    "ua": 58
-   },
-   "winRate": {
-    "ru": 41,
-    "ua": 58
-   },
-   "byReason": {
-    "hq": {
-     "ru": 0,
-     "ua": 0
-    },
-    "objectives": {
-     "ru": 0,
-     "ua": 0
-    },
-    "annihilation": {
-     "ru": 11,
-     "ua": 37
-    },
-    "survived": {
-     "ru": 0,
-     "ua": 0
-    },
-    "limitHpTotal": {
-     "ru": 30,
-     "ua": 21
-    },
-    "limitDraw": {
-     "ru": 0,
-     "ua": 0,
-     "draw": 1
-    }
-   },
-   "reasons": {
-    "ru:limitHpTotal": 30,
-    "ua:annihilation": 37,
-    "ua:limitHpTotal": 21,
-    "ru:annihilation": 11,
-    "draw:limitDraw": 1
-   },
-   "avgRounds": 10.98,
-   "firstCapture": {
-    "games": 0,
-    "avgRound": null,
-    "bySide": {
-     "ru": 0,
-     "ua": 0
-    }
-   },
-   "avgSurvivors": {
-    "ru": 1.47,
-    "ua": 2.51
-   },
-   "draws": 1,
-   "crossing": {
-    "games": 0,
-    "avgStartRound": null,
-    "avgGap": null,
-    "avgArtyDamageAfter": null,
-    "avgDefenderDamageOnArrival": 0
-   },
-   "combat": {
-    "pairs": {
-     "infantry>infantry": {
-      "n": 858,
-      "avgChance": 68.34,
-      "movedShare": 0
-     },
-     "infantry>recon": {
-      "n": 521,
-      "avgChance": 79.49,
-      "movedShare": 0
-     },
-     "mortar>recon": {
-      "n": 327,
-      "avgChance": 75.03,
-      "movedShare": 0
-     },
-     "mortar>infantry": {
-      "n": 692,
-      "avgChance": 60.66,
-      "movedShare": 0
-     },
-     "recon>infantry": {
-      "n": 170,
-      "avgChance": 60.06,
-      "movedShare": 0
-     },
-     "mortar>mortar": {
-      "n": 99,
-      "avgChance": 71.84,
-      "movedShare": 0
-     },
-     "infantry>mortar": {
-      "n": 109,
-      "avgChance": 77.11,
-      "movedShare": 0
-     },
-     "recon>recon": {
-      "n": 224,
-      "avgChance": 67.19,
-      "movedShare": 0
-     },
-     "recon>mortar": {
-      "n": 56,
-      "avgChance": 67.68,
-      "movedShare": 0
-     }
-    },
-    "terrain": {
-     "trench": {
-      "n": 1352,
-      "avgRaw": 6.37,
-      "avgChance": 66.2
-     },
-     "plain": {
-      "n": 764,
-      "avgRaw": 5.55,
-      "avgChance": 75.16
-     },
-     "cover": {
-      "n": 752,
-      "avgRaw": 6.3,
-      "avgChance": 66.08
-     },
-     "wire": {
-      "n": 188,
-      "avgRaw": 5.63,
-      "avgChance": 77.14
-     }
-    },
-    "attacksByType": {
-     "infantry": 1488,
-     "mortar": 1235,
-     "recon": 450
-    },
-    "moveAttacksByType": {},
-    "armorMoveAttackShare": null,
-    "antitankVsArmorPerGame": 0,
-    "antitankVsArmorMovedShare": null
-   },
-   "illegalMoves": 42,
-   "fires": {
-    "shotsPerGame": {
-     "mortar": 12.35
-    },
-    "ffShotsPerGame": {},
-    "ffAvgDamage": {},
-    "fogShare": 9.1,
-    "fogHitRate": 23,
-    "visHitRate": 65.1,
-    "avgLosses": {
-     "ru": 4.53,
-     "ua": 3.49
-    },
-    "captureRound": {},
-    "mortarLostRate": null
-   },
-   "sym": {
-    "firstMover": "ru",
-    "secondMover": "ua",
-    "firstWinRate": 41,
-    "secondWinRate": 58,
-    "drawRate": 1,
-    "avgFirstClashRound": 1.95,
-    "clashGames": 100,
-    "flipsPerGame": {},
-    "stallRate": 0,
-    "stallBase": 100,
-    "attacksByRound": [
-     0.1,
-     3.28,
-     4.3,
-     4.22,
-     4.16,
-     3.75,
-     3.34,
-     2.75,
-     1.92,
-     1.63,
-     1.37,
-     0.91
-    ],
-    "lateFlipRate": 15.9,
-    "lateBase": 82,
-    "heldRounds": {},
-    "bySide": {
-     "ru": {
-      "indLossPerGame": 0.69,
-      "indLossEarlyPerGame": 0.3,
-      "artyShotsPerGame": 0,
-      "mortarShotsPerGame": 5.9,
-      "fogShotsPerGame": 0.53,
-      "fogHitRate": 18.9,
-      "ffPerGame": 0,
-      "nearKillsPerGame": 0,
-      "avgRoundsToKill": null,
-      "passivePerGame": 0
-     },
-     "ua": {
-      "indLossPerGame": 0.55,
-      "indLossEarlyPerGame": 0.13,
-      "artyShotsPerGame": 0,
-      "mortarShotsPerGame": 6.45,
-      "fogShotsPerGame": 0.6,
-      "fogHitRate": 26.7,
-      "ffPerGame": 0,
-      "nearKillsPerGame": 0,
-      "avgRoundsToKill": null,
-      "passivePerGame": 0
-     }
-    }
-   },
-   "activation": {
-    "att": {
-     "avgUsed": 3.64,
-     "useRate": 60.66
-    },
-    "def": {
-     "avgUsed": 3.79,
-     "useRate": 63.23
-    }
-   }
-  },
-  "skirmish normal/normal": {
-   "games": 100,
-   "errors": 0,
-   "wins": {
-    "ru": 39,
-    "ua": 59
-   },
-   "winRate": {
-    "ru": 39,
-    "ua": 59
-   },
-   "byReason": {
-    "hq": {
-     "ru": 0,
-     "ua": 0
-    },
-    "objectives": {
-     "ru": 0,
-     "ua": 0
-    },
-    "annihilation": {
-     "ru": 14,
-     "ua": 30
-    },
-    "survived": {
-     "ru": 0,
-     "ua": 0
-    },
-    "limitHpTotal": {
-     "ru": 25,
-     "ua": 28
-    },
-    "limitUnits": {
-     "ru": 0,
-     "ua": 1
-    },
-    "limitDraw": {
-     "ru": 0,
-     "ua": 0,
-     "draw": 2
-    }
-   },
-   "reasons": {
-    "ua:annihilation": 30,
-    "ua:limitHpTotal": 28,
-    "ru:annihilation": 14,
-    "ru:limitHpTotal": 25,
-    "ua:limitUnits": 1,
-    "draw:limitDraw": 2
-   },
-   "avgRounds": 11.32,
-   "firstCapture": {
-    "games": 0,
-    "avgRound": null,
-    "bySide": {
-     "ru": 0,
-     "ua": 0
-    }
-   },
-   "avgSurvivors": {
-    "ru": 1.69,
-    "ua": 2.47
-   },
-   "draws": 2,
-   "crossing": {
-    "games": 0,
-    "avgStartRound": null,
-    "avgGap": null,
-    "avgArtyDamageAfter": null,
-    "avgDefenderDamageOnArrival": 0
-   },
-   "combat": {
-    "pairs": {
-     "mortar>recon": {
-      "n": 319,
-      "avgChance": 74.16,
-      "movedShare": 0
-     },
-     "recon>recon": {
-      "n": 221,
-      "avgChance": 65.38,
-      "movedShare": 0
-     },
-     "recon>infantry": {
-      "n": 156,
-      "avgChance": 54.81,
-      "movedShare": 0
-     },
-     "infantry>recon": {
-      "n": 535,
-      "avgChance": 77.81,
-      "movedShare": 0
-     },
-     "mortar>mortar": {
-      "n": 113,
-      "avgChance": 71.05,
-      "movedShare": 0
-     },
-     "recon>mortar": {
-      "n": 45,
-      "avgChance": 65.78,
-      "movedShare": 0
-     },
-     "infantry>infantry": {
-      "n": 917,
-      "avgChance": 64.55,
-      "movedShare": 0
-     },
-     "mortar>infantry": {
-      "n": 706,
-      "avgChance": 60.52,
-      "movedShare": 0
-     },
-     "infantry>mortar": {
-      "n": 117,
-      "avgChance": 78.15,
-      "movedShare": 0
-     }
-    },
-    "terrain": {
-     "plain": {
-      "n": 657,
-      "avgRaw": 5.58,
-      "avgChance": 75.26
-     },
-     "cover": {
-      "n": 886,
-      "avgRaw": 6.46,
-      "avgChance": 62.72
-     },
-     "trench": {
-      "n": 1374,
-      "avgRaw": 6.52,
-      "avgChance": 64.6
-     },
-     "wire": {
-      "n": 212,
-      "avgRaw": 5.53,
-      "avgChance": 78.08
-     }
-    },
-    "attacksByType": {
-     "mortar": 1242,
-     "recon": 422,
-     "infantry": 1569
-    },
-    "moveAttacksByType": {},
-    "armorMoveAttackShare": null,
-    "antitankVsArmorPerGame": 0,
-    "antitankVsArmorMovedShare": null
-   },
-   "illegalMoves": 39,
-   "fires": {
-    "shotsPerGame": {
-     "mortar": 12.42
-    },
-    "ffShotsPerGame": {},
-    "ffAvgDamage": {},
-    "fogShare": 7.7,
-    "fogHitRate": 21.9,
-    "visHitRate": 66.2,
-    "avgLosses": {
-     "ru": 4.31,
-     "ua": 3.53
-    },
-    "captureRound": {},
-    "mortarLostRate": null
-   },
-   "sym": {
-    "firstMover": "ru",
-    "secondMover": "ua",
-    "firstWinRate": 39,
-    "secondWinRate": 59,
-    "drawRate": 2,
-    "avgFirstClashRound": 2.01,
-    "clashGames": 100,
-    "flipsPerGame": {},
-    "stallRate": 0,
-    "stallBase": 100,
-    "attacksByRound": [
-     0.01,
-     2.79,
-     4.1,
-     3.94,
-     4.51,
-     3.75,
-     3.3,
-     2.95,
-     2.37,
-     2.12,
-     1.5,
-     0.99
-    ],
-    "lateFlipRate": 8.8,
-    "lateBase": 91,
-    "heldRounds": {},
-    "bySide": {
-     "ru": {
-      "indLossPerGame": 0.78,
-      "indLossEarlyPerGame": 0.19,
-      "artyShotsPerGame": 0,
-      "mortarShotsPerGame": 5.99,
-      "fogShotsPerGame": 0.32,
-      "fogHitRate": 21.9,
-      "ffPerGame": 0,
-      "nearKillsPerGame": 0,
-      "avgRoundsToKill": null,
-      "passivePerGame": 0
-     },
-     "ua": {
-      "indLossPerGame": 0.58,
-      "indLossEarlyPerGame": 0.09,
-      "artyShotsPerGame": 0,
-      "mortarShotsPerGame": 6.43,
-      "fogShotsPerGame": 0.64,
-      "fogHitRate": 21.9,
-      "ffPerGame": 0,
-      "nearKillsPerGame": 0,
-      "avgRoundsToKill": null,
-      "passivePerGame": 0
-     }
-    }
-   },
-   "activation": {
-    "att": {
-     "avgUsed": 3.79,
-     "useRate": 63.15
-    },
-    "def": {
-     "avgUsed": 3.89,
-     "useRate": 64.76
-    }
-   }
-  },
-  "skirmish hard/normal": {
-   "games": 100,
-   "errors": 0,
-   "wins": {
-    "ru": 39,
-    "ua": 58
-   },
-   "winRate": {
-    "ru": 39,
-    "ua": 58
-   },
-   "byReason": {
-    "hq": {
-     "ru": 0,
-     "ua": 0
-    },
-    "objectives": {
-     "ru": 0,
-     "ua": 0
-    },
-    "annihilation": {
-     "ru": 17,
-     "ua": 20
-    },
-    "survived": {
-     "ru": 0,
-     "ua": 0
-    },
-    "limitHpTotal": {
-     "ru": 22,
-     "ua": 37
-    },
-    "limitDraw": {
-     "ru": 0,
-     "ua": 0,
-     "draw": 3
-    },
-    "limitUnits": {
-     "ru": 0,
-     "ua": 1
-    }
-   },
-   "reasons": {
-    "ua:annihilation": 20,
-    "ua:limitHpTotal": 37,
-    "draw:limitDraw": 3,
-    "ru:limitHpTotal": 22,
-    "ru:annihilation": 17,
-    "ua:limitUnits": 1
-   },
-   "avgRounds": 11.54,
-   "firstCapture": {
-    "games": 0,
-    "avgRound": null,
-    "bySide": {
-     "ru": 0,
-     "ua": 0
-    }
-   },
-   "avgSurvivors": {
-    "ru": 2.01,
-    "ua": 2.43
-   },
-   "draws": 3,
-   "crossing": {
-    "games": 0,
-    "avgStartRound": null,
-    "avgGap": null,
-    "avgArtyDamageAfter": null,
-    "avgDefenderDamageOnArrival": 0
-   },
-   "combat": {
-    "pairs": {
-     "infantry>recon": {
-      "n": 519,
-      "avgChance": 78.23,
-      "movedShare": 0
-     },
-     "recon>recon": {
-      "n": 190,
-      "avgChance": 63.58,
-      "movedShare": 0
-     },
-     "infantry>infantry": {
-      "n": 944,
-      "avgChance": 64.27,
-      "movedShare": 0
-     },
-     "mortar>infantry": {
-      "n": 721,
-      "avgChance": 60.39,
-      "movedShare": 0
-     },
-     "recon>infantry": {
-      "n": 135,
-      "avgChance": 51.56,
-      "movedShare": 0
-     },
-     "mortar>recon": {
-      "n": 315,
-      "avgChance": 74.4,
-      "movedShare": 0
-     },
-     "infantry>mortar": {
-      "n": 109,
-      "avgChance": 76.02,
-      "movedShare": 0
-     },
-     "mortar>mortar": {
-      "n": 99,
-      "avgChance": 71.96,
-      "movedShare": 0
-     },
-     "recon>mortar": {
-      "n": 50,
-      "avgChance": 68.2,
-      "movedShare": 0
-     }
-    },
-    "terrain": {
-     "plain": {
-      "n": 584,
-      "avgRaw": 5.59,
-      "avgChance": 75.8
-     },
-     "cover": {
-      "n": 916,
-      "avgRaw": 6.49,
-      "avgChance": 63.55
-     },
-     "trench": {
-      "n": 1351,
-      "avgRaw": 6.6,
-      "avgChance": 63.58
-     },
-     "wire": {
-      "n": 231,
-      "avgRaw": 5.62,
-      "avgChance": 76.82
-     }
-    },
-    "attacksByType": {
-     "infantry": 1572,
-     "recon": 375,
-     "mortar": 1245
-    },
-    "moveAttacksByType": {},
-    "armorMoveAttackShare": null,
-    "antitankVsArmorPerGame": 0,
-    "antitankVsArmorMovedShare": null
-   },
-   "illegalMoves": 19,
-   "fires": {
-    "shotsPerGame": {
-     "mortar": 12.45
-    },
-    "ffShotsPerGame": {},
-    "ffAvgDamage": {},
-    "fogShare": 8.7,
-    "fogHitRate": 19.4,
-    "visHitRate": 66.3,
-    "avgLosses": {
-     "ru": 3.99,
-     "ua": 3.57
-    },
-    "captureRound": {},
-    "mortarLostRate": null
-   },
-   "sym": {
-    "firstMover": "ru",
-    "secondMover": "ua",
-    "firstWinRate": 39,
-    "secondWinRate": 58,
-    "drawRate": 3,
-    "avgFirstClashRound": 2.1,
-    "clashGames": 100,
-    "flipsPerGame": {},
-    "stallRate": 0,
-    "stallBase": 100,
-    "attacksByRound": [
-     0,
-     2.31,
-     3.11,
-     3.95,
-     4.13,
-     3.74,
-     3.62,
-     3.07,
-     2.8,
-     2.31,
-     1.6,
-     1.28
-    ],
-    "lateFlipRate": 11.5,
-    "lateBase": 96,
-    "heldRounds": {},
-    "bySide": {
-     "ru": {
-      "indLossPerGame": 0.61,
-      "indLossEarlyPerGame": 0.15,
-      "artyShotsPerGame": 0,
-      "mortarShotsPerGame": 5.91,
-      "fogShotsPerGame": 0.51,
-      "fogHitRate": 15.7,
-      "ffPerGame": 0,
-      "nearKillsPerGame": 0,
-      "avgRoundsToKill": null,
-      "passivePerGame": 0
-     },
-     "ua": {
-      "indLossPerGame": 0.6,
-      "indLossEarlyPerGame": 0.08,
-      "artyShotsPerGame": 0,
-      "mortarShotsPerGame": 6.54,
-      "fogShotsPerGame": 0.57,
-      "fogHitRate": 22.8,
-      "ffPerGame": 0,
-      "nearKillsPerGame": 0,
-      "avgRoundsToKill": null,
-      "passivePerGame": 0
-     }
-    }
-   },
-   "activation": {
-    "att": {
-     "avgUsed": 3.84,
-     "useRate": 64.02
-    },
-    "def": {
-     "avgUsed": 3.94,
-     "useRate": 65.68
-    }
-   }
-  },
-  "skirmish hardSpread/normal": {
-   "games": 100,
-   "errors": 0,
-   "wins": {
-    "ru": 39,
-    "ua": 58
-   },
-   "winRate": {
-    "ru": 39,
-    "ua": 58
-   },
-   "byReason": {
-    "hq": {
-     "ru": 0,
-     "ua": 0
-    },
-    "objectives": {
-     "ru": 0,
-     "ua": 0
-    },
-    "annihilation": {
-     "ru": 17,
-     "ua": 20
-    },
-    "survived": {
-     "ru": 0,
-     "ua": 0
-    },
-    "limitHpTotal": {
-     "ru": 22,
-     "ua": 37
-    },
-    "limitDraw": {
-     "ru": 0,
-     "ua": 0,
-     "draw": 3
-    },
-    "limitUnits": {
-     "ru": 0,
-     "ua": 1
-    }
-   },
-   "reasons": {
-    "ua:annihilation": 20,
-    "ua:limitHpTotal": 37,
-    "draw:limitDraw": 3,
-    "ru:limitHpTotal": 22,
-    "ru:annihilation": 17,
-    "ua:limitUnits": 1
-   },
-   "avgRounds": 11.54,
-   "firstCapture": {
-    "games": 0,
-    "avgRound": null,
-    "bySide": {
-     "ru": 0,
-     "ua": 0
-    }
-   },
-   "avgSurvivors": {
-    "ru": 2.01,
-    "ua": 2.43
-   },
-   "draws": 3,
-   "crossing": {
-    "games": 0,
-    "avgStartRound": null,
-    "avgGap": null,
-    "avgArtyDamageAfter": null,
-    "avgDefenderDamageOnArrival": 0
-   },
-   "combat": {
-    "pairs": {
-     "infantry>recon": {
-      "n": 519,
-      "avgChance": 78.23,
-      "movedShare": 0
-     },
-     "recon>recon": {
-      "n": 190,
-      "avgChance": 63.58,
-      "movedShare": 0
-     },
-     "infantry>infantry": {
-      "n": 944,
-      "avgChance": 64.27,
-      "movedShare": 0
-     },
-     "mortar>infantry": {
-      "n": 721,
-      "avgChance": 60.39,
-      "movedShare": 0
-     },
-     "recon>infantry": {
-      "n": 135,
-      "avgChance": 51.56,
-      "movedShare": 0
-     },
-     "mortar>recon": {
-      "n": 315,
-      "avgChance": 74.4,
-      "movedShare": 0
-     },
-     "infantry>mortar": {
-      "n": 109,
-      "avgChance": 76.02,
-      "movedShare": 0
-     },
-     "mortar>mortar": {
-      "n": 99,
-      "avgChance": 71.96,
-      "movedShare": 0
-     },
-     "recon>mortar": {
-      "n": 50,
-      "avgChance": 68.2,
-      "movedShare": 0
-     }
-    },
-    "terrain": {
-     "plain": {
-      "n": 584,
-      "avgRaw": 5.59,
-      "avgChance": 75.8
-     },
-     "cover": {
-      "n": 916,
-      "avgRaw": 6.49,
-      "avgChance": 63.55
-     },
-     "trench": {
-      "n": 1351,
-      "avgRaw": 6.6,
-      "avgChance": 63.58
-     },
-     "wire": {
-      "n": 231,
-      "avgRaw": 5.62,
-      "avgChance": 76.82
-     }
-    },
-    "attacksByType": {
-     "infantry": 1572,
-     "recon": 375,
-     "mortar": 1245
-    },
-    "moveAttacksByType": {},
-    "armorMoveAttackShare": null,
-    "antitankVsArmorPerGame": 0,
-    "antitankVsArmorMovedShare": null
-   },
-   "illegalMoves": 19,
-   "fires": {
-    "shotsPerGame": {
-     "mortar": 12.45
-    },
-    "ffShotsPerGame": {},
-    "ffAvgDamage": {},
-    "fogShare": 8.7,
-    "fogHitRate": 19.4,
-    "visHitRate": 66.3,
-    "avgLosses": {
-     "ru": 3.99,
-     "ua": 3.57
-    },
-    "captureRound": {},
-    "mortarLostRate": null
-   },
-   "sym": {
-    "firstMover": "ru",
-    "secondMover": "ua",
-    "firstWinRate": 39,
-    "secondWinRate": 58,
-    "drawRate": 3,
-    "avgFirstClashRound": 2.1,
-    "clashGames": 100,
-    "flipsPerGame": {},
-    "stallRate": 0,
-    "stallBase": 100,
-    "attacksByRound": [
-     0,
-     2.31,
-     3.11,
-     3.95,
-     4.13,
-     3.74,
-     3.62,
-     3.07,
-     2.8,
-     2.31,
-     1.6,
-     1.28
-    ],
-    "lateFlipRate": 11.5,
-    "lateBase": 96,
-    "heldRounds": {},
-    "bySide": {
-     "ru": {
-      "indLossPerGame": 0.61,
-      "indLossEarlyPerGame": 0.15,
-      "artyShotsPerGame": 0,
-      "mortarShotsPerGame": 5.91,
-      "fogShotsPerGame": 0.51,
-      "fogHitRate": 15.7,
-      "ffPerGame": 0,
-      "nearKillsPerGame": 0,
-      "avgRoundsToKill": null,
-      "passivePerGame": 0
-     },
-     "ua": {
-      "indLossPerGame": 0.6,
-      "indLossEarlyPerGame": 0.08,
-      "artyShotsPerGame": 0,
-      "mortarShotsPerGame": 6.54,
-      "fogShotsPerGame": 0.57,
-      "fogHitRate": 22.8,
-      "ffPerGame": 0,
-      "nearKillsPerGame": 0,
-      "avgRoundsToKill": null,
-      "passivePerGame": 0
-     }
-    }
-   },
-   "activation": {
-    "att": {
-     "avgUsed": 3.84,
-     "useRate": 64.02
-    },
-    "def": {
-     "avgUsed": 3.94,
-     "useRate": 65.68
-    }
-   }
-  },
-  "skirmish normal/easy": {
-   "games": 100,
-   "errors": 0,
-   "wins": {
-    "ru": 55,
-    "ua": 41
-   },
-   "winRate": {
-    "ru": 55,
-    "ua": 41
-   },
-   "byReason": {
-    "hq": {
-     "ru": 0,
-     "ua": 0
-    },
-    "objectives": {
-     "ru": 0,
-     "ua": 0
-    },
-    "annihilation": {
-     "ru": 37,
-     "ua": 22
-    },
-    "survived": {
-     "ru": 0,
-     "ua": 0
-    },
-    "limitHpTotal": {
-     "ru": 18,
-     "ua": 19
-    },
-    "limitDraw": {
-     "ru": 0,
-     "ua": 0,
-     "draw": 4
-    }
-   },
-   "reasons": {
-    "ua:annihilation": 22,
-    "ru:annihilation": 37,
-    "ua:limitHpTotal": 19,
-    "ru:limitHpTotal": 18,
-    "draw:limitDraw": 4
-   },
-   "avgRounds": 10.77,
-   "firstCapture": {
-    "games": 0,
-    "avgRound": null,
-    "bySide": {
-     "ru": 0,
-     "ua": 0
-    }
-   },
-   "avgSurvivors": {
-    "ru": 2.36,
-    "ua": 1.75
-   },
-   "draws": 4,
-   "crossing": {
-    "games": 0,
-    "avgStartRound": null,
-    "avgGap": null,
-    "avgArtyDamageAfter": null,
-    "avgDefenderDamageOnArrival": 0
-   },
-   "combat": {
-    "pairs": {
-     "mortar>recon": {
-      "n": 339,
-      "avgChance": 74.81,
-      "movedShare": 0
-     },
-     "recon>recon": {
-      "n": 224,
-      "avgChance": 65.71,
-      "movedShare": 0
-     },
-     "infantry>recon": {
-      "n": 511,
-      "avgChance": 78.88,
-      "movedShare": 0
-     },
-     "recon>mortar": {
-      "n": 50,
-      "avgChance": 70.6,
-      "movedShare": 0
-     },
-     "infantry>infantry": {
-      "n": 869,
-      "avgChance": 68.6,
-      "movedShare": 0
-     },
-     "recon>infantry": {
-      "n": 169,
-      "avgChance": 60.24,
-      "movedShare": 0
-     },
-     "mortar>infantry": {
-      "n": 710,
-      "avgChance": 61.04,
-      "movedShare": 0
-     },
-     "infantry>mortar": {
-      "n": 121,
-      "avgChance": 78.58,
-      "movedShare": 0
-     },
-     "mortar>mortar": {
-      "n": 98,
-      "avgChance": 72.56,
-      "movedShare": 0
-     }
-    },
-    "terrain": {
-     "plain": {
-      "n": 791,
-      "avgRaw": 5.61,
-      "avgChance": 74.98
-     },
-     "cover": {
-      "n": 907,
-      "avgRaw": 6.32,
-      "avgChance": 65.64
-     },
-     "trench": {
-      "n": 1247,
-      "avgRaw": 6.29,
-      "avgChance": 67.19
-     },
-     "wire": {
-      "n": 146,
-      "avgRaw": 5.73,
-      "avgChance": 75.6
-     }
-    },
-    "attacksByType": {
-     "mortar": 1250,
-     "recon": 443,
-     "infantry": 1501
-    },
-    "moveAttacksByType": {},
-    "armorMoveAttackShare": null,
-    "antitankVsArmorPerGame": 0,
-    "antitankVsArmorMovedShare": null
-   },
-   "illegalMoves": 35,
-   "fires": {
-    "shotsPerGame": {
-     "mortar": 12.5
-    },
-    "ffShotsPerGame": {},
-    "ffAvgDamage": {},
-    "fogShare": 7.7,
-    "fogHitRate": 20.8,
-    "visHitRate": 65.3,
-    "avgLosses": {
-     "ru": 3.64,
-     "ua": 4.25
-    },
-    "captureRound": {},
-    "mortarLostRate": null
-   },
-   "sym": {
-    "firstMover": "ru",
-    "secondMover": "ua",
-    "firstWinRate": 55,
-    "secondWinRate": 41,
-    "drawRate": 4,
-    "avgFirstClashRound": 2.05,
-    "clashGames": 100,
-    "flipsPerGame": {},
-    "stallRate": 0,
-    "stallBase": 100,
-    "attacksByRound": [
-     0.02,
-     2.78,
-     4.67,
-     4.33,
-     4.17,
-     3.89,
-     3.23,
-     2.93,
-     2.35,
-     1.77,
-     1.08,
-     0.72
-    ],
-    "lateFlipRate": 15,
-    "lateBase": 80,
-    "heldRounds": {},
-    "bySide": {
-     "ru": {
-      "indLossPerGame": 0.58,
-      "indLossEarlyPerGame": 0.18,
-      "artyShotsPerGame": 0,
-      "mortarShotsPerGame": 6.23,
-      "fogShotsPerGame": 0.46,
-      "fogHitRate": 13,
-      "ffPerGame": 0,
-      "nearKillsPerGame": 0,
-      "avgRoundsToKill": null,
-      "passivePerGame": 0
-     },
-     "ua": {
-      "indLossPerGame": 0.64,
-      "indLossEarlyPerGame": 0.12,
-      "artyShotsPerGame": 0,
-      "mortarShotsPerGame": 6.27,
-      "fogShotsPerGame": 0.5,
-      "fogHitRate": 28,
-      "ffPerGame": 0,
-      "nearKillsPerGame": 0,
-      "avgRoundsToKill": null,
-      "passivePerGame": 0
-     }
-    }
-   },
-   "activation": {
-    "att": {
-     "avgUsed": 3.96,
-     "useRate": 65.94
-    },
-    "def": {
-     "avgUsed": 3.63,
-     "useRate": 60.48
-    }
-   }
-  },
-  "skirmish normal/hard": {
-   "games": 100,
-   "errors": 0,
-   "wins": {
-    "ru": 57,
-    "ua": 40
-   },
-   "winRate": {
-    "ru": 57,
-    "ua": 40
-   },
-   "byReason": {
-    "hq": {
-     "ru": 0,
-     "ua": 0
-    },
-    "objectives": {
-     "ru": 0,
-     "ua": 0
-    },
-    "annihilation": {
-     "ru": 15,
-     "ua": 17
-    },
-    "survived": {
-     "ru": 0,
-     "ua": 0
-    },
-    "limitHpTotal": {
-     "ru": 42,
-     "ua": 22
-    },
-    "limitDraw": {
-     "ru": 0,
-     "ua": 0,
-     "draw": 3
-    },
-    "limitUnits": {
-     "ru": 0,
-     "ua": 1
-    }
-   },
-   "reasons": {
-    "ua:limitHpTotal": 22,
-    "draw:limitDraw": 3,
-    "ru:annihilation": 15,
-    "ru:limitHpTotal": 42,
-    "ua:annihilation": 17,
-    "ua:limitUnits": 1
-   },
-   "avgRounds": 11.59,
-   "firstCapture": {
-    "games": 0,
-    "avgRound": null,
-    "bySide": {
-     "ru": 0,
-     "ua": 0
-    }
-   },
-   "avgSurvivors": {
-    "ru": 2.38,
-    "ua": 2.22
-   },
-   "draws": 3,
-   "crossing": {
-    "games": 0,
-    "avgStartRound": null,
-    "avgGap": null,
-    "avgArtyDamageAfter": null,
-    "avgDefenderDamageOnArrival": 0
-   },
-   "combat": {
-    "pairs": {
-     "infantry>recon": {
-      "n": 520,
-      "avgChance": 79.83,
-      "movedShare": 0
-     },
-     "mortar>infantry": {
-      "n": 721,
-      "avgChance": 59.59,
-      "movedShare": 0
-     },
-     "infantry>infantry": {
-      "n": 865,
-      "avgChance": 65.19,
-      "movedShare": 0
-     },
-     "recon>mortar": {
-      "n": 41,
-      "avgChance": 66.34,
-      "movedShare": 0
-     },
-     "recon>recon": {
-      "n": 207,
-      "avgChance": 64.2,
-      "movedShare": 0
-     },
-     "mortar>recon": {
-      "n": 322,
-      "avgChance": 75.32,
-      "movedShare": 0
-     },
-     "infantry>mortar": {
-      "n": 125,
-      "avgChance": 71.82,
-      "movedShare": 0
-     },
-     "recon>infantry": {
-      "n": 127,
-      "avgChance": 55.35,
-      "movedShare": 0
-     },
-     "mortar>mortar": {
-      "n": 87,
-      "avgChance": 69.76,
-      "movedShare": 0
-     }
-    },
-    "terrain": {
-     "cover": {
-      "n": 791,
-      "avgRaw": 6.52,
-      "avgChance": 62.88
-     },
-     "trench": {
-      "n": 1331,
-      "avgRaw": 6.61,
-      "avgChance": 63.88
-     },
-     "wire": {
-      "n": 250,
-      "avgRaw": 5.68,
-      "avgChance": 76.67
-     },
-     "plain": {
-      "n": 643,
-      "avgRaw": 5.55,
-      "avgChance": 76.64
-     }
-    },
-    "attacksByType": {
-     "infantry": 1510,
-     "mortar": 1287,
-     "recon": 375
-    },
-    "moveAttacksByType": {},
-    "armorMoveAttackShare": null,
-    "antitankVsArmorPerGame": 0,
-    "antitankVsArmorMovedShare": null
-   },
-   "illegalMoves": 27,
-   "fires": {
-    "shotsPerGame": {
-     "mortar": 12.87
-    },
-    "ffShotsPerGame": {},
-    "ffAvgDamage": {},
-    "fogShare": 11.9,
-    "fogHitRate": 25.5,
-    "visHitRate": 65.3,
-    "avgLosses": {
-     "ru": 3.62,
-     "ua": 3.78
-    },
-    "captureRound": {},
-    "mortarLostRate": null
-   },
-   "sym": {
-    "firstMover": "ru",
-    "secondMover": "ua",
-    "firstWinRate": 57,
-    "secondWinRate": 40,
-    "drawRate": 3,
-    "avgFirstClashRound": 2.12,
-    "clashGames": 100,
-    "flipsPerGame": {},
-    "stallRate": 0,
-    "stallBase": 100,
-    "attacksByRound": [
-     0.01,
-     2.13,
-     3.6,
-     3.99,
-     3.89,
-     3.85,
-     3.21,
-     3.02,
-     2.73,
-     2.3,
-     1.72,
-     1.27
-    ],
-    "lateFlipRate": 20.2,
-    "lateBase": 94,
-    "heldRounds": {},
-    "bySide": {
-     "ru": {
-      "indLossPerGame": 0.77,
-      "indLossEarlyPerGame": 0.18,
-      "artyShotsPerGame": 0,
-      "mortarShotsPerGame": 5.98,
-      "fogShotsPerGame": 0.36,
-      "fogHitRate": 27.8,
-      "ffPerGame": 0,
-      "nearKillsPerGame": 0,
-      "avgRoundsToKill": null,
-      "passivePerGame": 0
-     },
-     "ua": {
-      "indLossPerGame": 0.66,
-      "indLossEarlyPerGame": 0.14,
-      "artyShotsPerGame": 0,
-      "mortarShotsPerGame": 6.89,
-      "fogShotsPerGame": 1.17,
-      "fogHitRate": 24.8,
-      "ffPerGame": 0,
-      "nearKillsPerGame": 0,
-      "avgRoundsToKill": null,
-      "passivePerGame": 0
-     }
-    }
-   },
-   "activation": {
-    "att": {
-     "avgUsed": 4.02,
-     "useRate": 67.04
-    },
-    "def": {
-     "avgUsed": 3.82,
-     "useRate": 63.65
-    }
-   }
-  },
-  "skirmish trace": "5fcadd7d58675f0d551d1ce2988fd2dc1cff6498",
   "hostomel easy/normal": {
    "games": 100,
    "errors": 0,
@@ -8351,6 +6956,1400 @@
     }
    }
   },
-  "vuhledar trace": "c4b9ec9251d74775db8cf059180eb6515f420ce0"
+  "vuhledar trace": "c4b9ec9251d74775db8cf059180eb6515f420ce0",
+  "skirmish easy/normal": {
+   "games": 100,
+   "errors": 0,
+   "wins": {
+    "ru": 41,
+    "ua": 58
+   },
+   "winRate": {
+    "ru": 41,
+    "ua": 58
+   },
+   "byReason": {
+    "hq": {
+     "ru": 0,
+     "ua": 0
+    },
+    "objectives": {
+     "ru": 0,
+     "ua": 0
+    },
+    "annihilation": {
+     "ru": 16,
+     "ua": 40
+    },
+    "survived": {
+     "ru": 0,
+     "ua": 0
+    },
+    "limitHpTotal": {
+     "ru": 24,
+     "ua": 18
+    },
+    "limitDraw": {
+     "ru": 0,
+     "ua": 0,
+     "draw": 1
+    },
+    "limitUnits": {
+     "ru": 1,
+     "ua": 0
+    }
+   },
+   "reasons": {
+    "ua:annihilation": 40,
+    "ru:limitHpTotal": 24,
+    "ua:limitHpTotal": 18,
+    "ru:annihilation": 16,
+    "draw:limitDraw": 1,
+    "ru:limitUnits": 1
+   },
+   "avgRounds": 11,
+   "firstCapture": {
+    "games": 0,
+    "avgRound": null,
+    "bySide": {
+     "ru": 0,
+     "ua": 0
+    }
+   },
+   "avgSurvivors": {
+    "ru": 1.56,
+    "ua": 2.45
+   },
+   "draws": 1,
+   "crossing": {
+    "games": 0,
+    "avgStartRound": null,
+    "avgGap": null,
+    "avgArtyDamageAfter": null,
+    "avgDefenderDamageOnArrival": 0
+   },
+   "combat": {
+    "pairs": {
+     "infantry>recon": {
+      "n": 539,
+      "avgChance": 78.25,
+      "movedShare": 0
+     },
+     "recon>recon": {
+      "n": 198,
+      "avgChance": 68.84,
+      "movedShare": 0
+     },
+     "mortar>infantry": {
+      "n": 751,
+      "avgChance": 60.7,
+      "movedShare": 0
+     },
+     "mortar>recon": {
+      "n": 291,
+      "avgChance": 73.79,
+      "movedShare": 0
+     },
+     "recon>infantry": {
+      "n": 165,
+      "avgChance": 57.03,
+      "movedShare": 0
+     },
+     "infantry>infantry": {
+      "n": 839,
+      "avgChance": 67.33,
+      "movedShare": 0
+     },
+     "mortar>mortar": {
+      "n": 109,
+      "avgChance": 73.15,
+      "movedShare": 0
+     },
+     "infantry>mortar": {
+      "n": 119,
+      "avgChance": 77.08,
+      "movedShare": 0
+     },
+     "recon>mortar": {
+      "n": 56,
+      "avgChance": 67.86,
+      "movedShare": 0
+     }
+    },
+    "terrain": {
+     "trench": {
+      "n": 1345,
+      "avgRaw": 6.41,
+      "avgChance": 65.43
+     },
+     "cover": {
+      "n": 847,
+      "avgRaw": 6.32,
+      "avgChance": 65.54
+     },
+     "wire": {
+      "n": 285,
+      "avgRaw": 5.64,
+      "avgChance": 77.5
+     },
+     "plain": {
+      "n": 590,
+      "avgRaw": 5.63,
+      "avgChance": 74.76
+     }
+    },
+    "attacksByType": {
+     "infantry": 1497,
+     "recon": 419,
+     "mortar": 1251
+    },
+    "moveAttacksByType": {},
+    "armorMoveAttackShare": null,
+    "antitankVsArmorPerGame": 0,
+    "antitankVsArmorMovedShare": null
+   },
+   "illegalMoves": 38,
+   "fires": {
+    "shotsPerGame": {
+     "mortar": 12.51
+    },
+    "ffShotsPerGame": {},
+    "ffAvgDamage": {},
+    "fogShare": 7.3,
+    "fogHitRate": 23.1,
+    "visHitRate": 66.6,
+    "avgLosses": {
+     "ru": 4.44,
+     "ua": 3.55
+    },
+    "captureRound": {},
+    "mortarLostRate": null
+   },
+   "sym": {
+    "firstMover": "ru",
+    "secondMover": "ua",
+    "firstWinRate": 41,
+    "secondWinRate": 58,
+    "drawRate": 1,
+    "avgFirstClashRound": 1.95,
+    "clashGames": 100,
+    "flipsPerGame": {},
+    "stallRate": 0,
+    "stallBase": 100,
+    "attacksByRound": [
+     0.1,
+     3.23,
+     4.2,
+     4.33,
+     4.03,
+     3.67,
+     3.28,
+     2.76,
+     2.33,
+     1.66,
+     1.16,
+     0.92
+    ],
+    "lateFlipRate": 11.8,
+    "lateBase": 85,
+    "heldRounds": {},
+    "bySide": {
+     "ru": {
+      "indLossPerGame": 0.67,
+      "indLossEarlyPerGame": 0.18,
+      "artyShotsPerGame": 0,
+      "mortarShotsPerGame": 6.1,
+      "fogShotsPerGame": 0.35,
+      "fogHitRate": 20,
+      "ffPerGame": 0,
+      "nearKillsPerGame": 0,
+      "avgRoundsToKill": null,
+      "passivePerGame": 0
+     },
+     "ua": {
+      "indLossPerGame": 0.58,
+      "indLossEarlyPerGame": 0.09,
+      "artyShotsPerGame": 0,
+      "mortarShotsPerGame": 6.41,
+      "fogShotsPerGame": 0.56,
+      "fogHitRate": 25,
+      "ffPerGame": 0,
+      "nearKillsPerGame": 0,
+      "avgRoundsToKill": null,
+      "passivePerGame": 0
+     }
+    }
+   },
+   "activation": {
+    "att": {
+     "avgUsed": 3.65,
+     "useRate": 60.8
+    },
+    "def": {
+     "avgUsed": 3.8,
+     "useRate": 63.33
+    }
+   }
+  },
+  "skirmish normal/normal": {
+   "games": 100,
+   "errors": 0,
+   "wins": {
+    "ru": 38,
+    "ua": 62
+   },
+   "winRate": {
+    "ru": 38,
+    "ua": 62
+   },
+   "byReason": {
+    "hq": {
+     "ru": 0,
+     "ua": 0
+    },
+    "objectives": {
+     "ru": 0,
+     "ua": 0
+    },
+    "annihilation": {
+     "ru": 18,
+     "ua": 37
+    },
+    "survived": {
+     "ru": 0,
+     "ua": 0
+    },
+    "limitHpTotal": {
+     "ru": 19,
+     "ua": 25
+    },
+    "limitUnits": {
+     "ru": 1,
+     "ua": 0
+    }
+   },
+   "reasons": {
+    "ru:annihilation": 18,
+    "ua:annihilation": 37,
+    "ru:limitHpTotal": 19,
+    "ua:limitHpTotal": 25,
+    "ru:limitUnits": 1
+   },
+   "avgRounds": 11.07,
+   "firstCapture": {
+    "games": 0,
+    "avgRound": null,
+    "bySide": {
+     "ru": 0,
+     "ua": 0
+    }
+   },
+   "avgSurvivors": {
+    "ru": 1.64,
+    "ua": 2.52
+   },
+   "draws": 0,
+   "crossing": {
+    "games": 0,
+    "avgStartRound": null,
+    "avgGap": null,
+    "avgArtyDamageAfter": null,
+    "avgDefenderDamageOnArrival": 0
+   },
+   "combat": {
+    "pairs": {
+     "mortar>recon": {
+      "n": 330,
+      "avgChance": 73.96,
+      "movedShare": 0
+     },
+     "recon>recon": {
+      "n": 211,
+      "avgChance": 65.21,
+      "movedShare": 0
+     },
+     "infantry>recon": {
+      "n": 509,
+      "avgChance": 78.05,
+      "movedShare": 0
+     },
+     "mortar>infantry": {
+      "n": 739,
+      "avgChance": 59.88,
+      "movedShare": 0
+     },
+     "infantry>infantry": {
+      "n": 883,
+      "avgChance": 65.03,
+      "movedShare": 0
+     },
+     "recon>mortar": {
+      "n": 55,
+      "avgChance": 66.36,
+      "movedShare": 0
+     },
+     "infantry>mortar": {
+      "n": 106,
+      "avgChance": 78.4,
+      "movedShare": 0
+     },
+     "recon>infantry": {
+      "n": 151,
+      "avgChance": 55.7,
+      "movedShare": 0
+     },
+     "mortar>mortar": {
+      "n": 80,
+      "avgChance": 70.7,
+      "movedShare": 0
+     }
+    },
+    "terrain": {
+     "plain": {
+      "n": 512,
+      "avgRaw": 5.61,
+      "avgChance": 74.93
+     },
+     "trench": {
+      "n": 1393,
+      "avgRaw": 6.56,
+      "avgChance": 63.87
+     },
+     "wire": {
+      "n": 331,
+      "avgRaw": 5.57,
+      "avgChance": 78.57
+     },
+     "cover": {
+      "n": 828,
+      "avgRaw": 6.44,
+      "avgChance": 63.11
+     }
+    },
+    "attacksByType": {
+     "mortar": 1254,
+     "recon": 417,
+     "infantry": 1498
+    },
+    "moveAttacksByType": {},
+    "armorMoveAttackShare": null,
+    "antitankVsArmorPerGame": 0,
+    "antitankVsArmorMovedShare": null
+   },
+   "illegalMoves": 24,
+   "fires": {
+    "shotsPerGame": {
+     "mortar": 12.54
+    },
+    "ffShotsPerGame": {},
+    "ffAvgDamage": {},
+    "fogShare": 7.9,
+    "fogHitRate": 23.2,
+    "visHitRate": 66.3,
+    "avgLosses": {
+     "ru": 4.36,
+     "ua": 3.48
+    },
+    "captureRound": {},
+    "mortarLostRate": null
+   },
+   "sym": {
+    "firstMover": "ru",
+    "secondMover": "ua",
+    "firstWinRate": 38,
+    "secondWinRate": 62,
+    "drawRate": 0,
+    "avgFirstClashRound": 2.02,
+    "clashGames": 100,
+    "flipsPerGame": {},
+    "stallRate": 0,
+    "stallBase": 100,
+    "attacksByRound": [
+     0.01,
+     2.66,
+     3.8,
+     4.46,
+     4.25,
+     3.83,
+     3.4,
+     2.84,
+     2.38,
+     1.79,
+     1.32,
+     0.95
+    ],
+    "lateFlipRate": 10.7,
+    "lateBase": 84,
+    "heldRounds": {},
+    "bySide": {
+     "ru": {
+      "indLossPerGame": 0.6,
+      "indLossEarlyPerGame": 0.19,
+      "artyShotsPerGame": 0,
+      "mortarShotsPerGame": 6,
+      "fogShotsPerGame": 0.53,
+      "fogHitRate": 28.3,
+      "ffPerGame": 0,
+      "nearKillsPerGame": 0,
+      "avgRoundsToKill": null,
+      "passivePerGame": 0
+     },
+     "ua": {
+      "indLossPerGame": 0.56,
+      "indLossEarlyPerGame": 0.13,
+      "artyShotsPerGame": 0,
+      "mortarShotsPerGame": 6.54,
+      "fogShotsPerGame": 0.46,
+      "fogHitRate": 17.4,
+      "ffPerGame": 0,
+      "nearKillsPerGame": 0,
+      "avgRoundsToKill": null,
+      "passivePerGame": 0
+     }
+    }
+   },
+   "activation": {
+    "att": {
+     "avgUsed": 3.74,
+     "useRate": 62.32
+    },
+    "def": {
+     "avgUsed": 3.92,
+     "useRate": 65.41
+    }
+   }
+  },
+  "skirmish hard/normal": {
+   "games": 100,
+   "errors": 0,
+   "wins": {
+    "ru": 35,
+    "ua": 62
+   },
+   "winRate": {
+    "ru": 35,
+    "ua": 62
+   },
+   "byReason": {
+    "hq": {
+     "ru": 0,
+     "ua": 0
+    },
+    "objectives": {
+     "ru": 0,
+     "ua": 0
+    },
+    "annihilation": {
+     "ru": 15,
+     "ua": 24
+    },
+    "survived": {
+     "ru": 0,
+     "ua": 0
+    },
+    "limitHpTotal": {
+     "ru": 19,
+     "ua": 38
+    },
+    "limitUnits": {
+     "ru": 1,
+     "ua": 0
+    },
+    "limitDraw": {
+     "ru": 0,
+     "ua": 0,
+     "draw": 3
+    }
+   },
+   "reasons": {
+    "ua:annihilation": 24,
+    "ru:annihilation": 15,
+    "ua:limitHpTotal": 38,
+    "ru:limitHpTotal": 19,
+    "ru:limitUnits": 1,
+    "draw:limitDraw": 3
+   },
+   "avgRounds": 11.49,
+   "firstCapture": {
+    "games": 0,
+    "avgRound": null,
+    "bySide": {
+     "ru": 0,
+     "ua": 0
+    }
+   },
+   "avgSurvivors": {
+    "ru": 1.87,
+    "ua": 2.6
+   },
+   "draws": 3,
+   "crossing": {
+    "games": 0,
+    "avgStartRound": null,
+    "avgGap": null,
+    "avgArtyDamageAfter": null,
+    "avgDefenderDamageOnArrival": 0
+   },
+   "combat": {
+    "pairs": {
+     "mortar>recon": {
+      "n": 327,
+      "avgChance": 74.12,
+      "movedShare": 0
+     },
+     "recon>recon": {
+      "n": 198,
+      "avgChance": 68.38,
+      "movedShare": 0
+     },
+     "infantry>infantry": {
+      "n": 876,
+      "avgChance": 65,
+      "movedShare": 0
+     },
+     "mortar>infantry": {
+      "n": 730,
+      "avgChance": 59.68,
+      "movedShare": 0
+     },
+     "infantry>recon": {
+      "n": 544,
+      "avgChance": 78.06,
+      "movedShare": 0
+     },
+     "recon>mortar": {
+      "n": 55,
+      "avgChance": 71.09,
+      "movedShare": 0
+     },
+     "infantry>mortar": {
+      "n": 115,
+      "avgChance": 75.52,
+      "movedShare": 0
+     },
+     "mortar>mortar": {
+      "n": 79,
+      "avgChance": 72.16,
+      "movedShare": 0
+     },
+     "recon>infantry": {
+      "n": 148,
+      "avgChance": 56.62,
+      "movedShare": 0
+     }
+    },
+    "terrain": {
+     "cover": {
+      "n": 900,
+      "avgRaw": 6.48,
+      "avgChance": 63.83
+     },
+     "plain": {
+      "n": 450,
+      "avgRaw": 5.48,
+      "avgChance": 76.14
+     },
+     "trench": {
+      "n": 1329,
+      "avgRaw": 6.56,
+      "avgChance": 63.9
+     },
+     "wire": {
+      "n": 393,
+      "avgRaw": 5.59,
+      "avgChance": 78.35
+     }
+    },
+    "attacksByType": {
+     "mortar": 1260,
+     "recon": 401,
+     "infantry": 1535
+    },
+    "moveAttacksByType": {},
+    "armorMoveAttackShare": null,
+    "antitankVsArmorPerGame": 0,
+    "antitankVsArmorMovedShare": null
+   },
+   "illegalMoves": 22,
+   "fires": {
+    "shotsPerGame": {
+     "mortar": 12.6
+    },
+    "ffShotsPerGame": {},
+    "ffAvgDamage": {},
+    "fogShare": 9.6,
+    "fogHitRate": 19.8,
+    "visHitRate": 65.7,
+    "avgLosses": {
+     "ru": 4.13,
+     "ua": 3.4
+    },
+    "captureRound": {},
+    "mortarLostRate": null
+   },
+   "sym": {
+    "firstMover": "ru",
+    "secondMover": "ua",
+    "firstWinRate": 35,
+    "secondWinRate": 62,
+    "drawRate": 3,
+    "avgFirstClashRound": 2.1,
+    "clashGames": 100,
+    "flipsPerGame": {},
+    "stallRate": 0,
+    "stallBase": 100,
+    "attacksByRound": [
+     0,
+     2.23,
+     3.63,
+     3.83,
+     4.1,
+     3.76,
+     3.47,
+     3.41,
+     2.63,
+     2.17,
+     1.59,
+     1.14
+    ],
+    "lateFlipRate": 11.8,
+    "lateBase": 93,
+    "heldRounds": {},
+    "bySide": {
+     "ru": {
+      "indLossPerGame": 0.75,
+      "indLossEarlyPerGame": 0.17,
+      "artyShotsPerGame": 0,
+      "mortarShotsPerGame": 6.07,
+      "fogShotsPerGame": 0.68,
+      "fogHitRate": 22.1,
+      "ffPerGame": 0,
+      "nearKillsPerGame": 0,
+      "avgRoundsToKill": null,
+      "passivePerGame": 0
+     },
+     "ua": {
+      "indLossPerGame": 0.51,
+      "indLossEarlyPerGame": 0.14,
+      "artyShotsPerGame": 0,
+      "mortarShotsPerGame": 6.53,
+      "fogShotsPerGame": 0.53,
+      "fogHitRate": 17,
+      "ffPerGame": 0,
+      "nearKillsPerGame": 0,
+      "avgRoundsToKill": null,
+      "passivePerGame": 0
+     }
+    }
+   },
+   "activation": {
+    "att": {
+     "avgUsed": 3.89,
+     "useRate": 64.84
+    },
+    "def": {
+     "avgUsed": 3.91,
+     "useRate": 65.24
+    }
+   }
+  },
+  "skirmish hardSpread/normal": {
+   "games": 100,
+   "errors": 0,
+   "wins": {
+    "ru": 35,
+    "ua": 62
+   },
+   "winRate": {
+    "ru": 35,
+    "ua": 62
+   },
+   "byReason": {
+    "hq": {
+     "ru": 0,
+     "ua": 0
+    },
+    "objectives": {
+     "ru": 0,
+     "ua": 0
+    },
+    "annihilation": {
+     "ru": 15,
+     "ua": 24
+    },
+    "survived": {
+     "ru": 0,
+     "ua": 0
+    },
+    "limitHpTotal": {
+     "ru": 19,
+     "ua": 38
+    },
+    "limitUnits": {
+     "ru": 1,
+     "ua": 0
+    },
+    "limitDraw": {
+     "ru": 0,
+     "ua": 0,
+     "draw": 3
+    }
+   },
+   "reasons": {
+    "ua:annihilation": 24,
+    "ru:annihilation": 15,
+    "ua:limitHpTotal": 38,
+    "ru:limitHpTotal": 19,
+    "ru:limitUnits": 1,
+    "draw:limitDraw": 3
+   },
+   "avgRounds": 11.49,
+   "firstCapture": {
+    "games": 0,
+    "avgRound": null,
+    "bySide": {
+     "ru": 0,
+     "ua": 0
+    }
+   },
+   "avgSurvivors": {
+    "ru": 1.87,
+    "ua": 2.6
+   },
+   "draws": 3,
+   "crossing": {
+    "games": 0,
+    "avgStartRound": null,
+    "avgGap": null,
+    "avgArtyDamageAfter": null,
+    "avgDefenderDamageOnArrival": 0
+   },
+   "combat": {
+    "pairs": {
+     "mortar>recon": {
+      "n": 327,
+      "avgChance": 74.12,
+      "movedShare": 0
+     },
+     "recon>recon": {
+      "n": 198,
+      "avgChance": 68.38,
+      "movedShare": 0
+     },
+     "infantry>infantry": {
+      "n": 876,
+      "avgChance": 65,
+      "movedShare": 0
+     },
+     "mortar>infantry": {
+      "n": 730,
+      "avgChance": 59.68,
+      "movedShare": 0
+     },
+     "infantry>recon": {
+      "n": 544,
+      "avgChance": 78.06,
+      "movedShare": 0
+     },
+     "recon>mortar": {
+      "n": 55,
+      "avgChance": 71.09,
+      "movedShare": 0
+     },
+     "infantry>mortar": {
+      "n": 115,
+      "avgChance": 75.52,
+      "movedShare": 0
+     },
+     "mortar>mortar": {
+      "n": 79,
+      "avgChance": 72.16,
+      "movedShare": 0
+     },
+     "recon>infantry": {
+      "n": 148,
+      "avgChance": 56.62,
+      "movedShare": 0
+     }
+    },
+    "terrain": {
+     "cover": {
+      "n": 900,
+      "avgRaw": 6.48,
+      "avgChance": 63.83
+     },
+     "plain": {
+      "n": 450,
+      "avgRaw": 5.48,
+      "avgChance": 76.14
+     },
+     "trench": {
+      "n": 1329,
+      "avgRaw": 6.56,
+      "avgChance": 63.9
+     },
+     "wire": {
+      "n": 393,
+      "avgRaw": 5.59,
+      "avgChance": 78.35
+     }
+    },
+    "attacksByType": {
+     "mortar": 1260,
+     "recon": 401,
+     "infantry": 1535
+    },
+    "moveAttacksByType": {},
+    "armorMoveAttackShare": null,
+    "antitankVsArmorPerGame": 0,
+    "antitankVsArmorMovedShare": null
+   },
+   "illegalMoves": 22,
+   "fires": {
+    "shotsPerGame": {
+     "mortar": 12.6
+    },
+    "ffShotsPerGame": {},
+    "ffAvgDamage": {},
+    "fogShare": 9.6,
+    "fogHitRate": 19.8,
+    "visHitRate": 65.7,
+    "avgLosses": {
+     "ru": 4.13,
+     "ua": 3.4
+    },
+    "captureRound": {},
+    "mortarLostRate": null
+   },
+   "sym": {
+    "firstMover": "ru",
+    "secondMover": "ua",
+    "firstWinRate": 35,
+    "secondWinRate": 62,
+    "drawRate": 3,
+    "avgFirstClashRound": 2.1,
+    "clashGames": 100,
+    "flipsPerGame": {},
+    "stallRate": 0,
+    "stallBase": 100,
+    "attacksByRound": [
+     0,
+     2.23,
+     3.63,
+     3.83,
+     4.1,
+     3.76,
+     3.47,
+     3.41,
+     2.63,
+     2.17,
+     1.59,
+     1.14
+    ],
+    "lateFlipRate": 11.8,
+    "lateBase": 93,
+    "heldRounds": {},
+    "bySide": {
+     "ru": {
+      "indLossPerGame": 0.75,
+      "indLossEarlyPerGame": 0.17,
+      "artyShotsPerGame": 0,
+      "mortarShotsPerGame": 6.07,
+      "fogShotsPerGame": 0.68,
+      "fogHitRate": 22.1,
+      "ffPerGame": 0,
+      "nearKillsPerGame": 0,
+      "avgRoundsToKill": null,
+      "passivePerGame": 0
+     },
+     "ua": {
+      "indLossPerGame": 0.51,
+      "indLossEarlyPerGame": 0.14,
+      "artyShotsPerGame": 0,
+      "mortarShotsPerGame": 6.53,
+      "fogShotsPerGame": 0.53,
+      "fogHitRate": 17,
+      "ffPerGame": 0,
+      "nearKillsPerGame": 0,
+      "avgRoundsToKill": null,
+      "passivePerGame": 0
+     }
+    }
+   },
+   "activation": {
+    "att": {
+     "avgUsed": 3.89,
+     "useRate": 64.84
+    },
+    "def": {
+     "avgUsed": 3.91,
+     "useRate": 65.24
+    }
+   }
+  },
+  "skirmish normal/easy": {
+   "games": 100,
+   "errors": 0,
+   "wins": {
+    "ru": 60,
+    "ua": 37
+   },
+   "winRate": {
+    "ru": 60,
+    "ua": 37
+   },
+   "byReason": {
+    "hq": {
+     "ru": 0,
+     "ua": 0
+    },
+    "objectives": {
+     "ru": 0,
+     "ua": 0
+    },
+    "annihilation": {
+     "ru": 32,
+     "ua": 20
+    },
+    "survived": {
+     "ru": 0,
+     "ua": 0
+    },
+    "limitHpTotal": {
+     "ru": 28,
+     "ua": 17
+    },
+    "limitDraw": {
+     "ru": 0,
+     "ua": 0,
+     "draw": 3
+    }
+   },
+   "reasons": {
+    "ru:annihilation": 32,
+    "ua:limitHpTotal": 17,
+    "ru:limitHpTotal": 28,
+    "ua:annihilation": 20,
+    "draw:limitDraw": 3
+   },
+   "avgRounds": 11.25,
+   "firstCapture": {
+    "games": 0,
+    "avgRound": null,
+    "bySide": {
+     "ru": 0,
+     "ua": 0
+    }
+   },
+   "avgSurvivors": {
+    "ru": 2.37,
+    "ua": 1.55
+   },
+   "draws": 3,
+   "crossing": {
+    "games": 0,
+    "avgStartRound": null,
+    "avgGap": null,
+    "avgArtyDamageAfter": null,
+    "avgDefenderDamageOnArrival": 0
+   },
+   "combat": {
+    "pairs": {
+     "mortar>recon": {
+      "n": 356,
+      "avgChance": 74.62,
+      "movedShare": 0
+     },
+     "recon>recon": {
+      "n": 210,
+      "avgChance": 68.38,
+      "movedShare": 0
+     },
+     "infantry>recon": {
+      "n": 518,
+      "avgChance": 77.85,
+      "movedShare": 0
+     },
+     "recon>infantry": {
+      "n": 199,
+      "avgChance": 55.53,
+      "movedShare": 0
+     },
+     "mortar>infantry": {
+      "n": 801,
+      "avgChance": 60.94,
+      "movedShare": 0
+     },
+     "infantry>infantry": {
+      "n": 851,
+      "avgChance": 68.63,
+      "movedShare": 0
+     },
+     "mortar>mortar": {
+      "n": 103,
+      "avgChance": 72.91,
+      "movedShare": 0
+     },
+     "infantry>mortar": {
+      "n": 106,
+      "avgChance": 75.98,
+      "movedShare": 0
+     },
+     "recon>mortar": {
+      "n": 39,
+      "avgChance": 72.31,
+      "movedShare": 0
+     }
+    },
+    "terrain": {
+     "cover": {
+      "n": 895,
+      "avgRaw": 6.33,
+      "avgChance": 65.33
+     },
+     "plain": {
+      "n": 637,
+      "avgRaw": 5.66,
+      "avgChance": 74.42
+     },
+     "trench": {
+      "n": 1345,
+      "avgRaw": 6.41,
+      "avgChance": 65.87
+     },
+     "wire": {
+      "n": 306,
+      "avgRaw": 5.61,
+      "avgChance": 76.57
+     }
+    },
+    "attacksByType": {
+     "mortar": 1373,
+     "recon": 448,
+     "infantry": 1475
+    },
+    "moveAttacksByType": {},
+    "armorMoveAttackShare": null,
+    "antitankVsArmorPerGame": 0,
+    "antitankVsArmorMovedShare": null
+   },
+   "illegalMoves": 36,
+   "fires": {
+    "shotsPerGame": {
+     "mortar": 13.73
+    },
+    "ffShotsPerGame": {},
+    "ffAvgDamage": {},
+    "fogShare": 7.8,
+    "fogHitRate": 21.5,
+    "visHitRate": 63,
+    "avgLosses": {
+     "ru": 3.63,
+     "ua": 4.45
+    },
+    "captureRound": {},
+    "mortarLostRate": null
+   },
+   "sym": {
+    "firstMover": "ru",
+    "secondMover": "ua",
+    "firstWinRate": 60,
+    "secondWinRate": 37,
+    "drawRate": 3,
+    "avgFirstClashRound": 2.02,
+    "clashGames": 100,
+    "flipsPerGame": {},
+    "stallRate": 0,
+    "stallBase": 100,
+    "attacksByRound": [
+     0.01,
+     2.54,
+     4.74,
+     4.35,
+     4.1,
+     3.95,
+     3.47,
+     3.01,
+     2.27,
+     2.18,
+     1.4,
+     0.94
+    ],
+    "lateFlipRate": 13.2,
+    "lateBase": 91,
+    "heldRounds": {},
+    "bySide": {
+     "ru": {
+      "indLossPerGame": 0.63,
+      "indLossEarlyPerGame": 0.14,
+      "artyShotsPerGame": 0,
+      "mortarShotsPerGame": 6.78,
+      "fogShotsPerGame": 0.46,
+      "fogHitRate": 19.6,
+      "ffPerGame": 0,
+      "nearKillsPerGame": 0,
+      "avgRoundsToKill": null,
+      "passivePerGame": 0
+     },
+     "ua": {
+      "indLossPerGame": 0.71,
+      "indLossEarlyPerGame": 0.16,
+      "artyShotsPerGame": 0,
+      "mortarShotsPerGame": 6.95,
+      "fogShotsPerGame": 0.61,
+      "fogHitRate": 23,
+      "ffPerGame": 0,
+      "nearKillsPerGame": 0,
+      "avgRoundsToKill": null,
+      "passivePerGame": 0
+     }
+    }
+   },
+   "activation": {
+    "att": {
+     "avgUsed": 3.94,
+     "useRate": 65.72
+    },
+    "def": {
+     "avgUsed": 3.54,
+     "useRate": 58.95
+    }
+   }
+  },
+  "skirmish normal/hard": {
+   "games": 100,
+   "errors": 0,
+   "wins": {
+    "ru": 50,
+    "ua": 47
+   },
+   "winRate": {
+    "ru": 50,
+    "ua": 47
+   },
+   "byReason": {
+    "hq": {
+     "ru": 0,
+     "ua": 0
+    },
+    "objectives": {
+     "ru": 0,
+     "ua": 0
+    },
+    "annihilation": {
+     "ru": 13,
+     "ua": 16
+    },
+    "survived": {
+     "ru": 0,
+     "ua": 0
+    },
+    "limitHpTotal": {
+     "ru": 37,
+     "ua": 30
+    },
+    "limitDraw": {
+     "ru": 0,
+     "ua": 0,
+     "draw": 3
+    },
+    "limitUnits": {
+     "ru": 0,
+     "ua": 1
+    }
+   },
+   "reasons": {
+    "ua:annihilation": 16,
+    "ua:limitHpTotal": 30,
+    "ru:limitHpTotal": 37,
+    "draw:limitDraw": 3,
+    "ru:annihilation": 13,
+    "ua:limitUnits": 1
+   },
+   "avgRounds": 11.52,
+   "firstCapture": {
+    "games": 0,
+    "avgRound": null,
+    "bySide": {
+     "ru": 0,
+     "ua": 0
+    }
+   },
+   "avgSurvivors": {
+    "ru": 2.33,
+    "ua": 2.48
+   },
+   "draws": 3,
+   "crossing": {
+    "games": 0,
+    "avgStartRound": null,
+    "avgGap": null,
+    "avgArtyDamageAfter": null,
+    "avgDefenderDamageOnArrival": 0
+   },
+   "combat": {
+    "pairs": {
+     "infantry>recon": {
+      "n": 551,
+      "avgChance": 78.05,
+      "movedShare": 0
+     },
+     "recon>recon": {
+      "n": 207,
+      "avgChance": 68.84,
+      "movedShare": 0
+     },
+     "mortar>recon": {
+      "n": 321,
+      "avgChance": 75.11,
+      "movedShare": 0
+     },
+     "infantry>infantry": {
+      "n": 889,
+      "avgChance": 66.64,
+      "movedShare": 0
+     },
+     "recon>infantry": {
+      "n": 148,
+      "avgChance": 57.84,
+      "movedShare": 0
+     },
+     "mortar>infantry": {
+      "n": 712,
+      "avgChance": 60.69,
+      "movedShare": 0
+     },
+     "mortar>mortar": {
+      "n": 94,
+      "avgChance": 71.21,
+      "movedShare": 0
+     },
+     "infantry>mortar": {
+      "n": 104,
+      "avgChance": 74.83,
+      "movedShare": 0
+     },
+     "recon>mortar": {
+      "n": 56,
+      "avgChance": 62.86,
+      "movedShare": 0
+     }
+    },
+    "terrain": {
+     "cover": {
+      "n": 783,
+      "avgRaw": 6.43,
+      "avgChance": 63.69
+     },
+     "plain": {
+      "n": 564,
+      "avgRaw": 5.52,
+      "avgChance": 75.38
+     },
+     "trench": {
+      "n": 1341,
+      "avgRaw": 6.49,
+      "avgChance": 65.02
+     },
+     "wire": {
+      "n": 394,
+      "avgRaw": 5.56,
+      "avgChance": 78.17
+     }
+    },
+    "attacksByType": {
+     "infantry": 1544,
+     "recon": 411,
+     "mortar": 1253
+    },
+    "moveAttacksByType": {},
+    "armorMoveAttackShare": null,
+    "antitankVsArmorPerGame": 0,
+    "antitankVsArmorMovedShare": null
+   },
+   "illegalMoves": 20,
+   "fires": {
+    "shotsPerGame": {
+     "mortar": 12.53
+    },
+    "ffShotsPerGame": {},
+    "ffAvgDamage": {},
+    "fogShare": 9.9,
+    "fogHitRate": 20.2,
+    "visHitRate": 65.5,
+    "avgLosses": {
+     "ru": 3.67,
+     "ua": 3.52
+    },
+    "captureRound": {},
+    "mortarLostRate": null
+   },
+   "sym": {
+    "firstMover": "ru",
+    "secondMover": "ua",
+    "firstWinRate": 50,
+    "secondWinRate": 47,
+    "drawRate": 3,
+    "avgFirstClashRound": 2.07,
+    "clashGames": 100,
+    "flipsPerGame": {},
+    "stallRate": 0,
+    "stallBase": 100,
+    "attacksByRound": [
+     0.02,
+     2.22,
+     3.61,
+     3.8,
+     3.98,
+     3.81,
+     3.61,
+     2.96,
+     2.52,
+     2.09,
+     2,
+     1.46
+    ],
+    "lateFlipRate": 12,
+    "lateBase": 92,
+    "heldRounds": {},
+    "bySide": {
+     "ru": {
+      "indLossPerGame": 0.62,
+      "indLossEarlyPerGame": 0.14,
+      "artyShotsPerGame": 0,
+      "mortarShotsPerGame": 5.75,
+      "fogShotsPerGame": 0.29,
+      "fogHitRate": 24.1,
+      "ffPerGame": 0,
+      "nearKillsPerGame": 0,
+      "avgRoundsToKill": null,
+      "passivePerGame": 0
+     },
+     "ua": {
+      "indLossPerGame": 0.51,
+      "indLossEarlyPerGame": 0.05,
+      "artyShotsPerGame": 0,
+      "mortarShotsPerGame": 6.78,
+      "fogShotsPerGame": 0.95,
+      "fogHitRate": 18.9,
+      "ffPerGame": 0,
+      "nearKillsPerGame": 0,
+      "avgRoundsToKill": null,
+      "passivePerGame": 0
+     }
+    }
+   },
+   "activation": {
+    "att": {
+     "avgUsed": 4.06,
+     "useRate": 67.64
+    },
+    "def": {
+     "avgUsed": 3.94,
+     "useRate": 65.61
+    }
+   }
+  },
+  "skirmish trace": "9f10f600d9fb69ef97eb2382d826008e37f34028"
  }
 }
