@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>온라인 연결 테스트</title>
+<link rel="stylesheet" href="/online-test.css">
+</head>
+<body>
+<main>
+  <h1>온라인 연결 테스트 <small>(B단계, 게임 화면과 무관)</small></h1>
+  <p class="hint">탭 두 개를 열어서 한쪽은 "방 만들기", 다른 쪽은 코드를 입력해 "입장"하세요. 메시지를 보내면 상대 탭의 로그에 나타납니다.</p>
+  <section>
+    <label>규칙 버전 <input id="ver" value="test" maxlength="32"></label>
+    <label>시나리오 <input id="scn" value="demo" maxlength="32"></label>
+  </section>
+  <section class="row">
+    <button id="create">방 만들기</button>
+    <input id="code" placeholder="방 코드" maxlength="20" autocomplete="off" spellcheck="false">
+    <button id="join">입장</button>
+    <button id="resume" disabled>재접속</button>
+    <button id="leave" disabled>나가기</button>
+  </section>
+  <section>
+    <div>상태: <b id="status">연결 안 됨</b></div>
+    <div>방 코드: <b id="mycode" class="code">-</b> · 내 자리: <b id="myseat">-</b> · 상대: <b id="peer">-</b></div>
+  </section>
+  <section class="row">
+    <input id="text" placeholder="보낼 메시지 (200자 이하)" maxlength="200" autocomplete="off" disabled>
+    <button id="send" disabled>보내기</button>
+    <button id="cmd-move" disabled>move 보내기</button>
+    <button id="cmd-end" disabled>endTurn 보내기</button>
+    <button id="cmd-bad" disabled>잘못된 명령(거부 확인)</button>
+  </section>
+  <pre id="log" aria-live="polite"></pre>
+</main>
+<script src="/online-test.js"></script>
+</body>
+</html>

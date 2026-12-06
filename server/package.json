@@ -1,0 +1,10 @@
+{
+  "name": "war-game-online-server",
+  "version": "0.1.0",
+  "private": true,
+  "description": "정적 파일 + 방 코드 릴레이(WebSocket) 서버. 게임 규칙은 판정하지 않는다.",
+  "main": "src/index.js",
+  "scripts": { "start": "node src/index.js", "test": "node --test test/server.test.js" },
+  "engines": { "node": ">=20" },
+  "dependencies": { "ws": "^8.18.0" }
+}

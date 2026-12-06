@@ -1,0 +1,30 @@
+# 게임 서버 (정적 파일 + WebSocket, 한 포트).
+# 바인딩: 127.0.0.1:8090 (이 서버 자신) 과 Tailscale IP 100.73.23.119:8090 (확인용). 0.0.0.0 으로는 열지 않는다.
+# 기존 Nextcloud(8080), Syncthing(8384, 22000, 21027) 과 포트·네트워크가 겹치지 않는다 (이 파일 전용 네트워크 사용).
+name: war-game
+services:
+  game:
+    build: .
+    image: war-game-server:local
+    container_name: war-game
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8090:8090"
+      - "100.73.23.119:8090:8090"
+    volumes:
+      - ..:/game:ro            # 게임 저장소 루트 (읽기 전용). 서버는 index.html, js, css, assets, sound 만 내보낸다
+    environment:
+      - TRUST_PROXY=0
+      # - ALLOWED_ORIGINS=https://나중에-공개할-주소   # (다음 단계) 같은 호스트가 아닌 Origin 을 허용할 때
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    cpus: 1.0
+    pids_limit: 128
+    logging:
+      driver: json-file
+      options: { max-size: "5m", max-file: "3" }
