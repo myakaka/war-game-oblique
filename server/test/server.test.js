@@ -11,7 +11,7 @@ const ROOT = path.resolve(__dirname, '../..');
 
 before(async () => {
   app = createApp({ port: 0, host: '127.0.0.1', quiet: true, gameRoot: ROOT, publicDir: path.resolve(__dirname, '../public'),
-    graceMs: 600, emptyTtlMs: 900, sweepMs: 100, idleWaitMs: 60000, helloTimeoutMs: 800, maxRooms: 100, createPerMin: 100, connPerMin: 1000, maxConnsPerIp: 50, joinFailLimit: 5 });
+    graceMs: 600, emptyTtlMs: 900, sweepMs: 100, idleWaitMs: 60000, helloTimeoutMs: 800, maxRooms: 100, createPerMin: 100, connPerMin: 1000, maxConnsPerIp: 50, joinFailLimit: 100 });
   port = (await app.listen()).port; base = `http://127.0.0.1:${port}`;
 });
 after(() => app.close());
@@ -226,4 +226,20 @@ test('나가기: 방에 없으면 오류', async () => {
   const c = await client(); send(c, { t: 'leave' });
   assert.equal((await next(c, 'error')).code, 'not_in_room');
   c.ws.close();
+});
+
+test('start: 방장 설정(act, fire)을 검증해서 중계, 잘못된 형식은 거부', async () => {
+  const { a, b } = await makeRoom();
+  send(a, { t: 'relay', data: { type: 'start', seed: 123456, scenario: 'skirmish', act: { def: 4, att: null }, fire: { mortar: { range: 4, cooldown: 1 } }, extra: 'x' } });
+  const got = await next(b, 'relay');
+  assert.deepEqual(got.data, { type: 'start', seed: 123456, scenario: 'skirmish', act: { def: 4, att: null }, fire: { mortar: { range: 4, cooldown: 1 } } });
+  send(a, { t: 'relay', data: { type: 'start', seed: 1, scenario: 'skirmish', act: null } });
+  assert.equal((await until(() => b.msgs.filter((m) => m.t === 'relay')[1])).data.act, null);
+  const n = b.msgs.filter((m) => m.t === 'relay').length;
+  for (const bad of [{ act: { def: 0, att: 1 } }, { act: 'x' }, { act: { def: 1 } }, { fire: { mortar: { range: -1 } } }, { fire: { 'a b': { x: 1 } } }, { fire: [] }, { seed: -1 }, { seed: 1.5 }])
+    send(a, { t: 'relay', data: { type: 'start', seed: 1, scenario: 'skirmish', ...bad } });
+  send(a, { t: 'relay', data: { type: 'start', seed: 2, scenario: 'bad scenario!' } });
+  await wait(200);
+  assert.equal(b.msgs.filter((m) => m.t === 'relay').length, n);
+  a.ws.close(); b.ws.close();
 });

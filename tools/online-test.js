@@ -1,0 +1,144 @@
+/**
+ * 온라인 대전 락스텝 검사: node tools/online-test.js  (node:test 만 사용)
+ * 엔진을 두 번 따로 올려서(= 브라우저 두 개) 한쪽이 화면(ui.js)처럼 합법 행동을 무작위로 하고,
+ * 다른 쪽이 그 명령만 받아 Online.applyTurn 으로 따라간다. 주사위는 같은 시드의 스트림 하나를 양쪽이 공유한다.
+ * 매 턴이 끝날 때 두 판이 완전히 같은지(상태 전체 + 지문) 확인한다.
+ */
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const loadEngine = require('./load-engine');
+
+const rngOf = (seed) => { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+
+/** 클라이언트 하나 = 엔진 컨텍스트 하나 */
+function client(scenarioId, seed) {
+  const c = loadEngine({ quiet: true });
+  const E = c.E;
+  E.loadScenario(scenarioId);
+  const st = E.createInitialState();
+  st.actLimits = null;
+  E.startTurn(st);
+  return { E, st, dice: E.createSeededRng(seed), Online: c.run('Online'), run: c.run };
+}
+
+/** 화면의 내 턴을 흉내냄: 이동 → (공격할 대상이 없으면 자동 대기) → 공격/대기. 한 일을 명령으로 돌려줌 */
+function playTurn(me, rnd) {
+  const { E, st } = me;
+  const cmds = [];
+  const find = (id) => st.units.find((u) => u.id === id);
+  const pick = (arr) => arr[Math.floor(rnd() * arr.length)];
+  const ids = st.units.filter((u) => u.side === st.turn).map((u) => u.id).sort(() => rnd() - 0.5);
+  for (const id of ids) {
+    if (st.winner) break;
+    let u = find(id);
+    if (!u || u.acted) continue;
+    if (E.canUnitMove(st, u) && rnd() < 0.8) {
+      const reach = E.getReachableTiles(st, id);
+      if (reach.length) {
+        const d = pick(reach);
+        E.moveUnit(st, id, { r: d.r, c: d.c });
+        cmds.push({ type: 'move', id, dest: { r: d.r, c: d.c } });
+        u = find(id);
+        if (u && !st.winner && E.getAttackableTiles(st, id).length === 0) { E.finishUnit(st, id); cmds.push({ type: 'finish', id }); }   // ui.js playerMove 의 자동 대기
+      }
+    }
+    u = find(id);
+    if (!u || st.winner) continue;
+    if (!u.acted && E.canUnitAttack(st, u)) {
+      const tg = E.getAttackableTiles(st, id);
+      if (tg.length && rnd() < 0.85) {
+        const tp = pick(tg);
+        E.resolveAttack(st, id, { r: tp.r, c: tp.c }, me.dice);
+        cmds.push({ type: 'attack', id, target: { r: tp.r, c: tp.c } });
+        continue;
+      }
+    }
+    if (!u.acted && rnd() < 0.5) {   // 대기 버튼
+      if (E.canUnitScout(st, u) && rnd() < 0.5) {
+        const sc = E.getScoutTargets(st, id);
+        if (sc && sc.length) { const c0 = pick(sc); E.scoutArea(st, id, { r: c0.r, c: c0.c }); cmds.push({ type: 'scout', id, center: { r: c0.r, c: c0.c } }); continue; }
+      }
+      E.finishUnit(st, id); cmds.push({ type: 'finish', id });
+    }
+  }
+  return cmds;
+}
+
+/** 한 판을 끝까지(또는 maxTurns) 진행. 턴마다 한쪽은 직접 행동, 다른 쪽은 명령으로 따라감 */
+function lockstep(scenarioId, seed, maxTurns = 60) {
+  const A = client(scenarioId, seed), B = client(scenarioId, seed);
+  const rnd = rngOf(seed ^ 0x5eed);
+  assert.equal(JSON.stringify(A.st), JSON.stringify(B.st), '시작 상태가 같아야 함');
+  let attacks = 0, turns = 0;
+  for (; turns < maxTurns && !A.st.winner; turns++) {
+    // 같은 턴의 주인은 양쪽 모두 st.turn. 짝수 턴은 A 가 직접, 홀수 턴은 B 가 직접 (진영과 무관하게 번갈아 "내 쪽"을 바꿔 봄)
+    const [mover, follower] = turns % 2 === 0 ? [A, B] : [B, A];
+    const cmds = playTurn(mover, rnd);
+    attacks += cmds.filter((c) => c.type === 'attack').length;
+    const hashBefore = mover.Online.stateHash(mover.st);
+    const wire = JSON.parse(JSON.stringify([...cmds, { type: 'sync', hash: hashBefore, round: mover.st.round }, { type: 'endTurn' }]));   // 네트워크를 지난 것처럼
+    mover.E.endTurn(mover.st);
+    // 받는 쪽
+    const body = wire.filter((c) => c.type !== 'sync' && c.type !== 'endTurn');
+    const actions = follower.Online.applyTurn(follower.st, body, follower.dice);
+    assert.equal(follower.Online.syncOf(wire), follower.Online.stateHash(follower.st), `턴 ${turns}: 턴 종료 직전 지문이 같아야 함 (${scenarioId}, seed ${seed})`);
+    for (const a of actions) {   // ui.js runAiTurn 이 읽는 필드
+      assert.ok(a.unitId && a.from && a.to && Array.isArray(a.events) && a.snapshot && typeof a.snapshot === 'object', '행동 기록 형식');
+      if (a.moveSnapshot) assert.ok(a.events.some((e) => e.type === 'move'));
+    }
+    if (!follower.st.winner) follower.E.endTurn(follower.st);
+    assert.equal(JSON.stringify(follower.st), JSON.stringify(mover.st), `턴 ${turns}: 두 판이 완전히 같아야 함 (${scenarioId}, seed ${seed})`);
+  }
+  return { turns, attacks, winner: A.st.winner };
+}
+
+const SCENARIOS = loadEngine({ quiet: true }).E.listScenarios().map((s) => s.id);
+
+for (const id of SCENARIOS) {
+  test(`락스텝: ${id} (시드 3개) 양쪽 판이 매 턴 같음`, () => {
+    let attacks = 0;
+    for (const seed of [11, 4242, 987654]) attacks += lockstep(id, seed).attacks;
+    assert.ok(attacks > 0, '공격과 주사위가 한 번도 안 나오면 검사 의미가 없음');
+  });
+}
+
+test('주사위 스트림을 따로 쓰면(공유 안 하면) 판이 어긋남 → 검사가 실제로 잡아냄', () => {
+  const A = client('skirmish', 5), B = client('skirmish', 6);   // 시드가 다름
+  const rnd = rngOf(1);
+  let diverged = false;
+  for (let i = 0; i < 40 && !diverged && !A.st.winner; i++) {
+    const [m, f] = i % 2 === 0 ? [A, B] : [B, A];
+    const cmds = playTurn(m, rnd);
+    m.E.endTurn(m.st);
+    try { f.Online.applyTurn(f.st, cmds, f.dice); if (!f.st.winner) f.E.endTurn(f.st); } catch (e) { diverged = true; break; }
+    if (JSON.stringify(f.st) !== JSON.stringify(m.st)) diverged = true;
+  }
+  assert.ok(diverged);
+});
+
+test('규칙에 어긋나는 명령은 예외 (상대 유닛 조작, 갈 수 없는 칸, 있는 유닛이 아님)', () => {
+  const me = client('skirmish', 1), peer = client('skirmish', 1);
+  const mine = peer.st.units.find((u) => u.side === peer.st.turn);
+  const theirs = peer.st.units.find((u) => u.side !== peer.st.turn);
+  assert.throws(() => peer.Online.applyTurn(peer.st, [{ type: 'move', id: theirs.id, dest: { r: 0, c: 0 } }], peer.dice));   // 내 턴이 아닌 쪽 유닛
+  assert.throws(() => peer.Online.applyTurn(peer.st, [{ type: 'move', id: mine.id, dest: { r: 99, c: 99 } }], peer.dice));  // 갈 수 없는 칸
+  assert.throws(() => peer.Online.applyTurn(peer.st, [{ type: 'attack', id: 'Z99', target: { r: 0, c: 0 } }], peer.dice)); // 없는 유닛
+  assert.throws(() => peer.Online.applyTurn(peer.st, [{ type: 'finish', id: theirs.id }], peer.dice));
+  void me;
+});
+
+test('상태 지문: 같은 판은 같고, 한 칸만 달라도 다름', () => {
+  const a = client('skirmish', 1), b = client('skirmish', 1);
+  assert.equal(a.Online.stateHash(a.st), b.Online.stateHash(b.st));
+  assert.match(a.Online.stateHash(a.st), /^[0-9a-f]{16}$/);   // 서버의 sync 검증 형식
+  b.st.units[0].c += 1;
+  assert.notEqual(a.Online.stateHash(a.st), b.Online.stateHash(b.st));
+});
+
+test('온라인 모듈은 DOM 없이 로드되고 오프라인 기본 동작(Math.random)을 바꾸지 않음', () => {
+  const c = loadEngine({ quiet: true });
+  const O = c.run('Online');
+  assert.equal(c.run('Online.dice() === Math.random'), true);   // 세션이 없으면 기존 주사위 (같은 컨텍스트 안에서 비교)
+  assert.equal(O.active(), false);
+  assert.equal(O.supported(), false);    // Node 에는 WebSocket/location 이 없음
+});

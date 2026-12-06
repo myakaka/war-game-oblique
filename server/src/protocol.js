@@ -12,9 +12,41 @@ const isStr = (v, max, re) => typeof v === 'string' && v.length >= 1 && v.length
 const pos = (p) => (p && typeof p === 'object' && isInt(p.r, 0, 63) && isInt(p.c, 0, 63) ? { r: p.r, c: p.c } : null);
 const SAFE_NAME = /^[A-Za-z0-9._-]{1,32}$/;
 
+const optLimit = (v) => (v === null ? null : isInt(v, 1, 99) ? v : undefined);
+/** 행동 한도 { def, att } (각 값은 1~99 또는 null) 또는 null(제한 없음). 형식이 틀리면 undefined */
+function actLimits(a) {
+  if (a === null) return null;
+  if (!a || typeof a !== 'object' || Array.isArray(a)) return undefined;
+  const def = optLimit(a.def), att = optLimit(a.att);
+  return def === undefined || att === undefined ? undefined : { def, att };
+}
+/** 화력 설정 { 병종: { 항목: 정수 } }. 병종 8개, 항목 8개, 값 0~99 까지 */
+function fireOv(f) {
+  if (!f || typeof f !== 'object' || Array.isArray(f)) return null;
+  const types = Object.keys(f);
+  if (types.length > 8) return null;
+  const out = {};
+  for (const ty of types) {
+    const o = f[ty];
+    if (!SAFE_NAME.test(ty) || !o || typeof o !== 'object' || Array.isArray(o)) return null;
+    const keys = Object.keys(o);
+    if (keys.length > 8) return null;
+    out[ty] = {};
+    for (const k of keys) { if (!SAFE_NAME.test(k) || !isInt(o[k], 0, 99)) return null; out[ty][k] = o[k]; }
+  }
+  return out;
+}
+
 /** 명령별 검증기: 통과하면 정리된 객체, 아니면 null */
 const CMDS = {
-  start: (d) => (isInt(d.seed, 0, 0xffffffff) && isStr(d.scenario, 32, SAFE_NAME) ? { seed: d.seed, scenario: d.scenario } : null),
+  // 판 시작: 시드와 시나리오, 그리고 방장의 설정(행동 한도 act, 화력 fire)을 손님이 그대로 쓰도록 함께 보낸다
+  start: (d) => {
+    if (!isInt(d.seed, 0, 0xffffffff) || !isStr(d.scenario, 32, SAFE_NAME)) return null;
+    const out = { seed: d.seed, scenario: d.scenario };
+    if (d.act !== undefined) { const a = actLimits(d.act); if (a === undefined) return null; out.act = a; }
+    if (d.fire !== undefined) { const f = fireOv(d.fire); if (!f) return null; out.fire = f; }
+    return out;
+  },
   deploy: (d) => {   // 배치 확정: 칸 좌표 목록
     if (!Array.isArray(d.cells) || d.cells.length > 80) return null;
     const cells = d.cells.map(pos);

@@ -1782,7 +1782,7 @@
     setChip('hud-round', W ? both(txSpan(roundFull), roundShort) : roundShort, roundFull);
     let turn;
     if (st.winner) turn = t('hdr.gameOver');
-    else if (!hotseat()) turn = t(st.turn === AI_SIDE ? 'hdr.turnAI' : 'hdr.turnPlayer', { side: S(st.turn) });
+    else if (!hotseat()) turn = t(st.turn === AI_SIDE ? (ui.online ? 'hdr.turnPeer' : 'hdr.turnAI') : 'hdr.turnPlayer', { side: S(st.turn) });
     else turn = t('hdr.turnHotseat', { side: S(st.turn) });
     setChip('hud-turn', (st.winner ? '' : dotHtml(st.turn)) + txSpan(turn), turn, 'chip ' + (st.winner ? 'gray' : 'blue'));
     // 행동 n/N: 지금 턴을 하는 진영이 화면을 보는 진영일 때만 (상대 진영의 소모 횟수는 어디에도 없음)
@@ -1982,7 +1982,7 @@
     const me = ui.viewer;
     if (!u) {
       const st = ui.view;
-      const idle = !st || st.winner || hotseat() || st.turn !== AI_SIDE ? '' : t('hint.aiTurn');
+      const idle = !st || st.winner || hotseat() || st.turn !== AI_SIDE ? '' : t(ui.online ? 'hint.peerTurn' : 'hint.aiTurn');
       return `<span class="sum-main"><span class="sum-sub tx">${esc(playerCanAct() ? t('hint.pickUnitTap') : idle)}</span></span>`;
     }
     const ter = terrainAt(u.r, u.c);
@@ -2010,7 +2010,7 @@
     $('#card').hidden = !!ui.deploy;
     if (u) info.innerHTML = cardFullHtml(u, sel);
     else {
-      const idle = !st || hotseat() || ui.state.turn !== AI_SIDE ? '' : t('hint.aiTurn');
+      const idle = !st || hotseat() || ui.state.turn !== AI_SIDE ? '' : t(ui.online ? 'hint.peerTurn' : 'hint.aiTurn');
       info.innerHTML = `<div class="card-empty">${esc(playerTurn ? t('hint.pickUnit') : (st && st.winner ? '' : idle))}</div>`;
     }
     $('#card-sum').innerHTML = cardSumHtml(u);
@@ -2936,6 +2936,7 @@
         ui.selectedId = null;
       }
     }
+    Online.local('move', st, { id, dest });   // 온라인: 이동(과 자동 대기)을 상대에게 알림. 오프라인이면 아무 일도 안 함
     // 연출: 내 유닛 이동 경로 + 거점 점령
     const mv = events.find((e) => e.type === 'move');
     hideTip();
@@ -2966,6 +2967,7 @@
     const st = ui.state;
     const before = cloneState(st);
     const events = scoutArea(st, id, center);   // 상태는 여기서 확정
+    Online.local('scout', st, { id, center });
     annotate(events, hotseat() ? visMapOf(before, st) : visMapOf(st));
     ui.turnEvents.push(...events);
     ui.scoutMode = false; ui.scoutAt = null; ui.scoutUnit = null;
@@ -2987,7 +2989,8 @@
     hideTip();
     const before = cloneState(st);
     const visBefore = getVisibleTiles(st, ui.viewer);
-    const events = resolveAttack(st, id, target, ui.tut ? ui.tut.rng : Math.random);   // 상태는 여기서 확정 (튜토리얼: 단계 시드)
+    const events = resolveAttack(st, id, target, ui.tut ? ui.tut.rng : Online.dice());   // 상태는 여기서 확정 (튜토리얼: 단계 시드, 온라인: 공유 시드, 그 밖: Math.random)
+    Online.local('attack', st, { id, target });
     annotate(events, hotseat() ? visMapOf(before, st) : visMapOf(before));
     ui.turnEvents.push(...events);
     // 은폐 규칙: 숨은 유닛이 막아 대신 맞았거나 사격으로 노출된 칸은 사격 뒤 상태에서 보이므로, 연출·피해 표시에 그 시야를 합친다 (노출된 유닛은 더는 숨어 있지 않음)
@@ -3528,6 +3531,7 @@
     resetAngles();
     if (ui.tut) { tutEndTurn(); return; }
     const ended = ui.state.turn;
+    Online.endTurn(ui.state);   // 온라인: 턴 끝 지문과 함께 상대에게 알림 (endTurn 적용 전 상태)
     const events = endTurn(ui.state);
     ui.view = ui.state;
     annotate(events, visMapOf(ui.state));
@@ -3657,7 +3661,8 @@
     if (token !== ui.gameId) return;
     await playArrivals(arrivals);
     if (token !== ui.gameId) return;
-    const actions = aiTakeTurn(st, AI_SIDE, Math.random, ui.practice ? 'easy' : ui.difficulty, { recordSnapshots: true });   // 상태는 여기서 확정 (연습 판은 쉬움)
+    const actions = ui.online ? await Online.nextTurn(st) : aiTakeTurn(st, AI_SIDE, Math.random, ui.practice ? 'easy' : ui.difficulty, { recordSnapshots: true });   // 상태는 여기서 확정 (연습 판은 쉬움). 온라인은 상대가 보낸 명령을 같은 모양의 행동 목록으로
+    if (!actions || token !== ui.gameId) return;   // 온라인에서 연결이 끊겨 중단됨
     for (const a of actions) {
       if (token !== ui.gameId) return;
       const visPrev = getVisibleTiles(prev, PLAYER);
@@ -3920,9 +3925,10 @@
   /* ---------- 시작 / 결과 ---------- */
   /** 새 게임: 직접 배치를 고르면 배치 단계 (AI 모드는 국군만, 2인 모드는 라운드 순서대로 양쪽), 아니면 기본 배치로 바로 시작 */
   function newGame() {
+    if (ui.online && !ui.online.starting) { leaveOnline(); showMenu(); return; }   // 온라인에는 다시 하기가 없음: 방을 나가 메뉴로
     ui.gameId++;
     assertDiceStats();   // 수치 표에 빠진 값이 있으면 판을 시작하지 않음
-    const admin = hotseat() ? null : loadForces();   // 관리자 편성 (AI 대전만). 있으면 직접 편성보다 우선
+    const admin = hotseat() || ui.online ? null : loadForces();   // 온라인은 양쪽 규칙이 같아야 하므로 내 관리자 편성을 쓰지 않음   // 관리자 편성 (AI 대전만). 있으면 직접 편성보다 우선
     if (GAME_CONFIG.DRAFT) {   // 직접 편성: 고른 편성을 시작 부대로 (기본 편성이면 기본 배치로 되돌림)
       try { setDraft(admin ? null : ui.draftComps || null); } catch (err) { console.error(err); ui.draftComps = null; setDraft(null); }
     }
@@ -3960,8 +3966,8 @@
     const done = doneOverride || ui.deploy.done;
     ui.deploy = null;
     ui.state = createInitialState(done);
-    ui.state.actLimits = actLimitsOf(ui.act);   // 설정 메뉴의 행동 한도 (시뮬레이션은 쓰지 않음)
-    if (GAME_CONFIG.FIRES) ui.state.firesOv = firesOvOf(ui.fire);   // 화력 설정 (fires 시나리오만. 없으면 상태에 키를 만들지 않음)
+    ui.state.actLimits = ui.online ? ui.online.act : actLimitsOf(ui.act);   // 설정 메뉴의 행동 한도 (온라인은 방장의 값). 시뮬레이션은 쓰지 않음
+    if (GAME_CONFIG.FIRES) ui.state.firesOv = ui.online && ui.online.fire ? ui.online.fire : firesOvOf(ui.fire);   // 화력 설정 (온라인은 방장의 값) (fires 시나리오만. 없으면 상태에 키를 만들지 않음)
     const first = startTurn(ui.state);   // 첫 진영의 1라운드 예약 투입이 있으면 여기서 등장
     ui.view = ui.state;
     ui.selectedId = null;
@@ -4204,8 +4210,8 @@
 
   /** 모드에 따라 보이는 컨트롤 정리 */
   function applyModeUi() {
-    $('#diff-wrap').hidden = hotseat();
-    $('#speed-label').textContent = t(hotseat() ? 'speed.fx' : 'speed.ai');
+    $('#diff-wrap').hidden = hotseat() || !!ui.online;
+    $('#speed-label').textContent = t(hotseat() || ui.online ? 'speed.fx' : 'speed.ai');
   }
 
   /* ---------- 오버레이 (공격 확인·시작·승패·가림막·요약). 열려 있는 동안 포커스를 안에 가둠 ---------- */
@@ -4311,6 +4317,7 @@
 
   /** 메인 메뉴: 제목 → 큰 버튼(이어하기·새 게임·튜토리얼, 순서와 강조는 js/menu.js 의 menuModel) → 규칙/설정 → 언어·안내·버전 */
   function showMenu(focusSel = null, fade = true) {
+    if (ui.online) leaveOnline();   // 메뉴로 나오면 온라인 판은 끝
     if (ui.screen !== 'start') setScreen('start');
     ui.menuBack = null;
     render();
@@ -4321,6 +4328,7 @@
     const DEF_ITEM = {
       new: { el: 'menu-new', ic: '▶', title: t('menu.new'), desc: t('menu.newDesc') },
       tutorial: { el: 'menu-tut', ic: '✦', title: t('menu.tutorial'), desc: t('menu.tutorialDesc', { n: tutScen ? tutScen.tutorialSteps.length : 0 }) },
+      online: { el: 'menu-online', ic: '⇄', title: t('menu.online'), desc: t('menu.onlineDesc') },   // 온라인 대전 (js/online.js)
       mapedit: { el: 'menu-mapedit', ic: '✎', title: t('menu.mapEdit'), desc: t('menu.mapEditDesc') },   // 맵 만들기 (항상 맨 아래)   // 데모 2 규칙 세트로 새 게임 (메뉴 모델과 별개: 항상 맨 아래)
     };
     const item = (it) => {
@@ -4332,7 +4340,7 @@
       <div class="radar-blips" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
       <button class="mute-btn menu-mute" data-mute aria-pressed="false"></button>
       <div class="menu-head"><h1 class="start-title">${esc(t('gameTitle'))}</h1><div class="start-sub">${esc(t('gameSubtitle'))}</div></div>
-      <nav class="menu-list" aria-label="${esc(t('gameTitle'))}">${[...model.items, { id: 'mapedit', primary: false }].map(item).join('')}</nav>
+      <nav class="menu-list" aria-label="${esc(t('gameTitle'))}">${[...model.items, { id: 'online', primary: false }, { id: 'mapedit', primary: false }].map(item).join('')}</nav>
       <div class="menu-two"><button id="menu-rules">${esc(t('menu.rules'))}</button><button id="menu-set">${esc(t('menu.settings'))}</button></div>
       <div class="menu-foot"><span class="lang-inline" role="group" aria-label="${esc(t('lang.label'))}">${langs}</span><span>${esc(t('menu.aiAssets'))}</span><span>v${GAME_CONFIG.RULES_VERSION}</span></div>
     </div>`, () => showMenu(null, false), 'start');
@@ -4340,6 +4348,7 @@
     modal.querySelectorAll('[data-lang]').forEach((b) => { b.onclick = () => setLanguage(b.dataset.lang); });
     renderAudioSettings();
     if ($('#menu-new')) $('#menu-new').onclick = () => { showIntro(); };
+    if ($('#menu-online')) $('#menu-online').onclick = () => Online.openLobby();
     if ($('#menu-mapedit')) $('#menu-mapedit').onclick = () => showMapEdit();
     if ($('#menu-tut')) $('#menu-tut').onclick = () => startTutorial(0);
     $('#menu-set').onclick = () => showMenuSettings();
@@ -5201,6 +5210,7 @@
     } catch (e) { return {}; }
   }
   function saveGameRecord(st) {
+    if (ui.online) return;   // 온라인 판은 AI 전적에 섞지 않음
     if (ui.recordedGameId === ui.gameId) return;   // 한 판에 한 번만
     ui.recordedGameId = ui.gameId;
     const rec = buildGameRecord(st, ui.difficulty, hotseat() ? 'hotseat' : 'ai');   // 난이도 = 프로필 id
@@ -5270,7 +5280,7 @@
       : round + box(`${alive[PLAYER]}/${startN(PLAYER)}`, t('result.box.alive')) + box(t('result.kills', { n: rec[AI_SIDE + 'Losses'] }), t('result.box.kills'))
         + (scoreBox ? scoreBox() : box(`${held}/${C.OBJECTIVES.length}`, t('result.box.obj')));
     const chips = ui.practice ? `<span class="chip">${esc(t('scen.practice.name'))}</span>`
-      : `<span class="chip">${esc(t(hs ? 'mode.hotseatShort' : 'mode.ai'))}</span>${hs ? '' : `<span class="chip">${esc(resolveProfile(ui.difficulty).name)}</span>`}`;
+      : `<span class="chip">${esc(t(hs ? 'mode.hotseatShort' : ui.online ? 'menu.online' : 'mode.ai'))}</span>${hs || ui.online ? '' : `<span class="chip">${esc(resolveProfile(ui.difficulty).name)}</span>`}`;
     showOverlay(`<span class="chip blue reveal-chip"><span class="tx">${esc(t('result.revealChip'))}</span></span>
       <div class="result-card"><h2 class="result-title ${cls}">${esc(title)}</h2>
         <div class="result-reason">${esc(reason)}</div>
@@ -5554,7 +5564,7 @@
       b.setAttribute('aria-pressed', String(on));
     });
     for (const id of ['#lang-seg', '#seg-lang']) $(id).setAttribute('aria-label', t('lang.label'));
-    $('#speed-seg').setAttribute('aria-label', t(hotseat() ? 'speed.fx' : 'speed.ai'));
+    $('#speed-seg').setAttribute('aria-label', t(hotseat() || ui.online ? 'speed.fx' : 'speed.ai'));
     $('#seg-signal').setAttribute('aria-label', t('lbl.signalToggle'));
     $('#seg-reduce').setAttribute('aria-label', t('lbl.reduceMotion'));
     $('#btn-log').setAttribute('aria-label', t('aria.log'));
@@ -5704,7 +5714,7 @@
   function setActPref(next) {
     ui.act = { ...ui.act, ...next };
     saveActPref();
-    if (ui.state) ui.state.actLimits = actLimitsOf(ui.act);
+    if (ui.state && !ui.online) ui.state.actLimits = actLimitsOf(ui.act);   // 온라인은 방장 값으로 고정 (양쪽 규칙이 달라지면 판이 어긋남)
     renderActSettings();
     renderLegend();
   }
@@ -5782,7 +5792,7 @@
   function setFirePref(type, key, val) {
     ui.fire = { ...ui.fire, [type]: { ...ui.fire[type], [key]: val } };
     saveFirePref();
-    if (ui.state && GAME_CONFIG.FIRES) ui.state.firesOv = firesOvOf(ui.fire);   // engine startFires 가 그 진영의 다음 턴에 읽음
+    if (ui.state && GAME_CONFIG.FIRES && !ui.online) ui.state.firesOv = firesOvOf(ui.fire);   // engine startFires 가 그 진영의 다음 턴에 읽음
     renderFireSettings();
   }
   function renderFireSettings() {
@@ -5841,6 +5851,7 @@
     if (!playerCanAct() || !ui.selectedId) return;
     if (ui.tut) { tutBlocked(); return; }   // 튜토리얼: 행동 끝내기는 단계 입력이 아님
     finishUnit(ui.state, ui.selectedId);
+    Online.local('finish', ui.state, { id: ui.selectedId });
     ui.selectedId = null;
     hideTip();
     closePop(false);
@@ -5972,6 +5983,41 @@
   ui.legendTab = (() => { try { const v = localStorage.getItem(LEGEND_TAB_KEY); return ['terrain', 'units', 'marks', 'hl'].includes(v) ? v : 'terrain'; } catch (e) { return 'terrain'; } })();
   ui.manualDeploy = loadPref(OPT_DEPLOY_KEY, true);
   ui.useCurtain = loadPref(OPT_CURTAIN_KEY, true);
+  /* ---------- 온라인 대전 (js/online.js): 화면과 연결하는 부분 ---------- */
+  function startOnlineGame(p) {
+    ui.online = { act: p.act, fire: p.fire, starting: true, savedDeploy: ui.manualDeploy };
+    ui.mode = 'ai';              // 컴퓨터 상대 모드의 화면 흐름을 그대로 쓰고, 상대 턴만 원격 명령으로 채움
+    ui.practice = false;
+    ui.draftComps = null;
+    ui.manualDeploy = false;     // 첫 범위는 고정 배치 시나리오
+    PLAYER = p.role === 'host' ? GAME_CONFIG.PLAYER_SIDE : enemyOf(GAME_CONFIG.PLAYER_SIDE);   // 방장 = 시나리오의 플레이어 진영, 손님 = 반대
+    AI_SIDE = enemyOf(PLAYER);
+    newGame();
+    ui.online.starting = false;
+  }
+  function leaveOnline() {
+    if (!ui.online) return;
+    Online.leave();
+    ui.manualDeploy = ui.online.savedDeploy;
+    ui.online = null;
+    PLAYER = GAME_CONFIG.PLAYER_SIDE;
+    AI_SIDE = enemyOf(PLAYER);
+    ui.gameId++;                 // 기다리던 상대 턴 재생을 취소
+  }
+  Online.bind({
+    t, esc, $, showOverlay, hideOverlay,
+    toMenu: () => showMenu('#menu-online'),
+    loadScenario: (id) => { if (GAME_CONFIG.SCENARIO_ID !== id) { applyScenario(id, false); render(); } },
+    scenarioName: () => t(SCENARIOS.find((x) => x.id === GAME_CONFIG.SCENARIO_ID).nameKey),
+    hostSettings: () => ({ act: actLimitsOf(ui.act), fire: GAME_CONFIG.FIRES ? firesOvOf(ui.fire) : undefined }),
+    startGame: startOnlineGame,
+    fatal: (text, ok) => {
+      showOverlay(`<div class="start-card menu-card"><p class="hint" role="alert">${esc(text)}</p><div class="btn-row"><button class="primary" id="on-ok">${esc(t('btn.ok'))}</button></div></div>`, null, 'start');
+      $('#on-ok').onclick = ok;
+      $('#on-ok').focus();
+    },
+  });
+
   ui.state = createInitialState();
   ui.view = ui.state;
   syncSeg('#seg-signal', ui.showSignal);
