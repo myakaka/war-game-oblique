@@ -510,8 +510,30 @@ test('박격포: 기갑은 맞아도 후퇴하지 않고, 파편 피해는 받�
 test('AI 경로: 목표가 못 들어가는 칸(도심)이어도 기갑의 거리 지도가 유한함 (가장 가까운 들어갈 수 있는 칸이 목표)', () => {
   E.loadScenario('vuhledar');
   const r = run(`(() => { const goal = { r: 12, c: 6 }, f = distanceField('armor', goal);
-    return [terrainAt(goal.r, goal.c).impassableFor.includes('armor'), isFinite(f[idx(0, 6)]), f[idx(12, 4)], isFinite(f[idx(goal.r, goal.c)])].join(); })()`);
-  assert.equal(r, 'true,true,0,false');
+    return [terrainAt(goal.r, goal.c).impassableFor.includes('armor'), isFinite(f[idx(0, 6)]), f[idx(11, 6)], isFinite(f[idx(goal.r, goal.c)])].join(); })()`);
+  assert.equal(r, 'true,true,0,true');
+});
+
+test('도심이 직접 사격선을 막음: 중간 칸만 막고 끝 칸은 막지 않으며, 곡사화기는 넘김 (v28)', () => {
+  E.loadScenario('vuhledar');
+  const st = E.createInitialState(); E.startTurn(st);
+  const side = 'ru', foe = 'ua';
+  clearAround(st, []);
+  const shooter = put(st, { id: 'R28', side, type: 'infantry', r: 11, c: 6 });
+  const near = put(st, { id: 'U28', side: foe, type: 'infantry', r: 12, c: 6 });
+  const has = (r, c) => E.getAttackableTiles(st, shooter.id).some((p) => p.r === r && p.c === c);
+  assert.equal(run('terrainAt(11, 6).key + terrainAt(12, 6).key'), 'plaincity', '11행은 평지, 12행은 도심');
+  assert.ok(has(12, 6), '도심 칸의 적은 끝 칸이라 쏠 수 있음');
+  near.r = 13; near.c = 6;   // 사이에 도심 (12,6)
+  assert.ok(!has(13, 6), '사이에 도심이 있으면 막힘');
+  const gun = put(st, { id: 'R28a', side, type: 'artillery', r: 9, c: 6 });
+  assert.ok(E.getAttackableTiles(st, gun.id).some((p) => p.r === 13 && p.c === 6), '포병은 도심 너머도 사거리 안이면 조준 가능');
+  near.r = 14; near.c = 6;   // 바깥(11,6)에서는 사이의 도심 두 칸이 막음
+  assert.ok(!has(14, 6), '바깥에서는 도심 너머(14,6)를 못 쏨');
+  shooter.r = 12; shooter.c = 6;   // 도심 안(12,6)에서는 이어진 도심 (13,6) 을 막지 않음
+  assert.ok(has(14, 6), '도심 안에서 쏘면 이어진 자기 건물은 안 막음');
+  const noBlock = JSON.parse(run('JSON.stringify(GAME_CONFIG.TERRAIN_BLOCKS_FIRE)'));
+  assert.equal(noBlock, true);
 });
 
 test('fires: 설정 메뉴 값(state.firesOv)은 그 진영의 다음 턴부터 적용', () => {
@@ -2137,7 +2159,7 @@ const countBy = (s, side) => {
 test('우글레다르: 데이터가 요청한 표와 같음 (지도, 거점 묶음, 병력과 위치, 행동 제한, 선공, 라운드, 증원 없음)', () => {
   const s = VUH();
   assert.equal(s.map.length, 16); assert.ok(s.map.every((r) => r.length === 16));
-  assert.equal(s.map[14], '......###.......'); assert.equal(s.map[4], '......##.f......');   // 우크라이나군이 아래쪽 (위아래 반전)
+  assert.equal(s.map[14], '................'); assert.equal(s.map[11], '.....e...e......'); assert.equal(s.map[4], '......##.f......');   // 우크라이나군이 아래쪽 (위아래 반전)
   assert.ok(!s.symmetric, '대칭 시나리오가 아님');
   assert.deepEqual([...s.objectives.map((o) => [...o.cells].map((p) => [...p].join(',')).join(' '))], ['12,6 12,7 13,6 13,7']);
   for (const [r, c] of s.objectives[0].cells) assert.equal(s.map[r][c], '#', '거점 칸은 마을');
@@ -2153,7 +2175,7 @@ test('우글레다르: 데이터가 요청한 표와 같음 (지도, 거점 묶�
   assert.deepEqual(at('ru', 'armor'), ['1,5', '0,6', '1,9', '0,9', '1,12', '0,12']);
   assert.deepEqual({ ...s.activations }, { def: 4, att: 6 });
   assert.equal(s.firstMover, 'ru'); assert.equal(s.rounds, 10); assert.equal(s.playerSide, 'ua');
-  assert.equal(JSON.stringify(s.placementZones.ua), '{"rows":[9,15]}'); assert.equal(s.placementZones.ru, null);
+  assert.equal(JSON.stringify(s.placementZones.ua), '{"rows":[9,15]}'); jsonEq(s.placementZones.ru, { rows: [0, 5] });
   assert.equal(s.bgm, null);
   assert.ok(s.tags.length <= 3 && s.aiProfiles.join() === 'easy,normal,hard');
   for (const d of s.deployments.filter((x) => x.side === 'ua')) assert.ok(d.pos[0] >= 9 && d.pos[0] <= 15, `ua ${d.type} ${d.pos}`);   // 기본 배치(방어)는 배치 구역 안

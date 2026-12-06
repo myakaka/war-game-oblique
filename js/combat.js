@@ -217,19 +217,28 @@ const usesDiceHit = (attacker, defender) => !!attacker && !!defender && isDirect
  * - 지형은 시선을 막지 않음. 사거리는 병종 maxRange (null = 지도 끝까지)
  * vis: 그 진영의 시야 Set (칸 인덱스)
  */
+/** (r,c) 칸의 지형이 직접 사격선을 막는지 (시나리오 terrainBlocksFire 가 false 면 안 막음). 곡사화기는 이 판정을 쓰지 않음 */
+function fireBlockedAt(r, c) {
+  if (GAME_CONFIG.TERRAIN_BLOCKS_FIRE === false) return false;
+  const ter = GAME_CONFIG.TERRAIN[GAME_CONFIG.MAP[r][c]];
+  return !!(ter && ter.blocksFire);
+}
+
 function diceTargetsFrom(state, u, from, vis) {
   const max = diceMaxRange(u.type);
   const out = [];
   for (const [dr, dc] of DIRS) {
+    let inside = fireBlockedAt(from.r, from.c);   // 도심에서 쏘면 자기 건물(이어진 도심 칸)은 막지 않음. 밖으로 나온 뒤 만나는 도심은 막음
     for (let k = 1; k <= max; k++) {
       const r = from.r + dr * k, c = from.c + dc * k;
       if (!inBounds(r, c)) break;
       const o = getUnitAt(state, r, c);
-      if (!o || o.id === u.id) continue;
-      if (o.side === u.side) break;                       // 아군이 막음
-      if (!vis.has(idx(r, c))) continue;                  // 안 보이는 적: 모르는 유닛이므로 계산에 넣지 않음
-      out.push({ r, c, dist: k, id: o.id });
-      break;
+      if (o && o.id !== u.id) {
+        if (o.side === u.side) break;                     // 아군이 막음
+        if (vis.has(idx(r, c))) { out.push({ r, c, dist: k, id: o.id }); break; }   // 안 보이는 적은 모르는 유닛이므로 계산에 넣지 않음
+      }
+      if (!fireBlockedAt(r, c)) inside = false;
+      else if (!inside) break;                            // 도심은 그 너머를 막음 (끝 칸이면 위에서 이미 대상이 됨. 안 보이는 적이 있어도 지형이 막는 것은 같아 존재가 새지 않음)
     }
   }
   return out;
@@ -250,6 +259,6 @@ function diceRollAll(rng, count, need) {
 if (typeof module !== 'undefined' && module.exports) {
   Object.assign(module.exports, {
     getIncomingSide, trenchAlongSides, getSandbagFacing, protectedSidesAt, getTerrainDefenseBonus, assertDiceStats, isDirectType, isIndirectDiceType, diceIndirectNeed, diceIndirectArea, diceIndirectChance, diceAreaVisible, diceRollFaces, diceStatsOf, diceMaxRange, diceStatsErrors, diceCount, diceDefense, diceTerrainBonus, diceDistanceBonus, diceOneP, diceHitP, diceFaceOk,
-    diceBreakdown, diceTargetsFrom, diceRollAll,
+    diceBreakdown, diceTargetsFrom, fireBlockedAt, diceRollAll,
   });
 }
