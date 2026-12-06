@@ -8,4 +8,4 @@
 - 자동 테스트: `docker run --rm -v "$PWD/..":/repo -w /repo/server node:22-alpine sh -c "npm ci && node --test test/server.test.js"`
 - 허용 명령 목록: `src/protocol.js` 의 `CMDS` (게임에 새 행동이 생기면 한 줄 추가)
 - 설정(환경변수): `src/config.js`. 공개 주소를 쓰게 되면 `ALLOWED_ORIGINS`, 프록시 뒤에서는 `TRUST_PROXY=1`
-- 프로토콜: 클라이언트 `create | join | resume | relay | ping`, 서버 `created | joined | resumed | peer | relay | ack | error | closed | pong`
+- 프로토콜: 클라이언트 `create | join | resume | relay | leave | ping`, 서버 `created | joined | resumed | peer | relay | ack | error | closed | pong`

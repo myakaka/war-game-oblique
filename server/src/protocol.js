@@ -51,6 +51,7 @@ function parseClient(raw) {
     case 'resume': return normalizeCode(m.code) && isStr(m.token, 64, /^[0-9a-f]+$/) && isInt(m.ack, 0, 1e9)
       ? { msg: { t: 'resume', code: normalizeCode(m.code), token: m.token, ack: m.ack } } : { error: 'bad_message' };
     case 'relay': { const data = validateRelay(m.data); return data ? { msg: { t: 'relay', data } } : { error: 'bad_command' }; }
+    case 'leave': return { msg: { t: 'leave' } };
     case 'ping': return { msg: { t: 'ping' } };
     default: return { error: 'bad_message' };
   }

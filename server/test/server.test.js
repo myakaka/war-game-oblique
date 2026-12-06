@@ -178,16 +178,52 @@ test('방 개수 제한 (별도 서버, 최대 3개)', async () => {
   await small.close();
 });
 
-test('입장 코드 대입 시도 제한 (실패 5회 후 차단)', async () => {
-  const c = await client();
+test('입장 코드 대입 시도 제한 (별도 서버: 실패 5회 후 차단)', async () => {
+  const solo = createApp({ port: 0, host: '127.0.0.1', quiet: true, gameRoot: ROOT, joinFailLimit: 5, connPerMin: 1000, maxConnsPerIp: 50 });
+  const p = (await solo.listen()).port;
+  const mk = () => new Promise((res) => { const ws = new WebSocket(`ws://127.0.0.1:${p}/ws`, { headers: { Origin: `http://127.0.0.1:${p}` } }); const c = { ws, msgs: [] }; ws.on('message', (d) => c.msgs.push(JSON.parse(d.toString()))); ws.on('open', () => res(c)); });
+  const c = await mk();
   for (let i = 0; i < 5; i++) send(c, { t: 'join', code: 'BBBBBBBBB' + 'ABCDE'[i], rulesVersion: 'v1' });
   await wait(200);
-  const c2 = await client(); send(c2, { t: 'join', code: 'CCCCCCCCCC', rulesVersion: 'v1' });
+  const c2 = await mk(); send(c2, { t: 'join', code: 'CCCCCCCCCC', rulesVersion: 'v1' });
   assert.equal((await next(c2, 'error')).code, 'rate_limited');
-  c.ws.terminate(); c2.ws.terminate();
+  await solo.close();
 });
 
 test('hello 시간 초과: 아무 것도 안 보내면 종료', async () => {
   const c = await client();
   await until(() => c.closed === 4408, 2000);
+});
+
+test('나가기: 손님이 나가면 자리가 비어 같은 코드로 다시 입장 가능, 이전 토큰은 무효', async () => {
+  const { a, b, created, joined } = await makeRoom();
+  send(a, { t: 'relay', data: { type: 'text', text: 'old' } }); await next(b, 'relay');
+  const mark = a.msgs.length;
+  send(b, { t: 'leave' });
+  assert.equal((await next(a, 'peer', mark)).state, 'gone');
+  const c = await client(); send(c, { t: 'join', code: created.code, rulesVersion: 'v1' });
+  await next(c, 'joined');
+  await wait(100);
+  assert.equal(c.msgs.filter((m) => m.t === 'relay').length, 0);          // 새 손님은 이전 대화를 받지 않는다
+  const d = await client(); send(d, { t: 'resume', code: created.code, token: joined.token, ack: 0 });
+  assert.equal((await next(d, 'error')).code, 'room_unavailable');          // 나간 손님의 토큰은 무효
+  send(a, { t: 'relay', data: { type: 'text', text: 'new' } });
+  assert.equal((await next(c, 'relay')).data.text, 'new');
+  for (const x of [a, b, c, d]) x.ws.close();
+});
+
+test('나가기: 방장이 나가면 방이 닫히고 손님에게 알림', async () => {
+  const { a, b, created } = await makeRoom();
+  send(a, { t: 'leave' });
+  assert.equal((await next(b, 'closed')).reason, 'host_left');
+  await until(() => !app.rooms.rooms.has(created.code));
+  const c = await client(); send(c, { t: 'join', code: created.code, rulesVersion: 'v1' });
+  assert.equal((await next(c, 'error')).code, 'room_unavailable');
+  c.ws.close();
+});
+
+test('나가기: 방에 없으면 오류', async () => {
+  const c = await client(); send(c, { t: 'leave' });
+  assert.equal((await next(c, 'error')).code, 'not_in_room');
+  c.ws.close();
 });

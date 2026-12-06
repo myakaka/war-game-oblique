@@ -63,6 +63,7 @@ function createApp(over = {}) {
       let r = {};
       if (msg.t === 'ping') return send(ws, { t: 'pong' });
       if (msg.t === 'relay') r = rooms.relay(ws, msg.data);
+      else if (msg.t === 'leave') r = rooms.leave(ws);
       else {
         if (ws.ctx.room) return violation('already_in_room');
         if (msg.t === 'create') {

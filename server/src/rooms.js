@@ -83,6 +83,21 @@ class Rooms {
     return {};
   }
 
+  /** 일부러 나감. 손님이면 자리를 비워서 코드로 다시 입장할 수 있게 하고(재접속 기록은 비움), 방장이면 방을 닫는다 */
+  leave(ws) {
+    const { room, seat } = ws.ctx;
+    if (!room) return { error: 'not_in_room' };
+    if (seat === 0) { this.destroy(room.code, 'host_left'); return {}; }
+    const host = room.seats[0];
+    room.seats[1] = null;
+    room.log = []; room.logBase = room.seq + 1;      // 다음 손님이 이전 손님의 메시지를 받지 않도록
+    ws.ctx.room = null; ws.ctx.seat = -1;
+    if (host) send(host.ws, { t: 'peer', state: 'gone' });
+    if (!room.seats.some((x) => x && x.ws)) room.emptySince = Date.now();
+    this.log('seat_left', { rid: rid(room.code) });
+    return {};
+  }
+
   /** 연결이 끊김 (정상 종료 포함). 유예 시간 안에 resume 하면 같은 자리로 복귀 */
   detach(ws) {
     const { room, seat } = ws.ctx || {};

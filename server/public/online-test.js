@@ -15,7 +15,7 @@
   function ui() {
     const inRoom = !!session, open = !!ws && ws.readyState === 1;
     for (const id of ['text', 'send', 'cmd-move', 'cmd-end', 'cmd-bad']) $(id).disabled = !(inRoom && open);
-    $('create').disabled = inRoom; $('join').disabled = inRoom; $('leave').disabled = !inRoom;
+    $('create').disabled = inRoom; $('join').disabled = inRoom; $('leave').disabled = !inRoom; $('drop').disabled = !(inRoom && open);
     $('resume').disabled = !(inRoom && !open);
     $('mycode').textContent = session ? session.code : '-';
     $('myseat').textContent = session ? (session.seat === 0 ? '방장(0)' : '손님(1)') : '-';
@@ -57,7 +57,7 @@
       }
       case 'relay': ack = Math.max(ack, m.seq); log(`◀ #${m.seq} ${JSON.stringify(m.data)}`); break;
       case 'ack': log(`  (#${m.seq} 전달됨)`); break;
-      case 'closed': log(`방이 닫힘: ${m.reason}`); end(); break;
+      case 'closed': log(`방이 닫힘: ${m.reason === 'host_left' ? '방장이 나감' : m.reason}`); end(); break;
       case 'error': log(`⚠ 오류: ${m.code}${m.meta ? ' ' + JSON.stringify(m.meta) : ''}`); if (['room_unavailable', 'seat_expired', 'resync_needed'].includes(m.code) && session) end(); break;
       case 'pong': break;
       default: log('알 수 없는 메시지');
@@ -75,7 +75,8 @@
   $('create').onclick = () => connect(() => sendRaw({ t: 'create', rulesVersion: $('ver').value.trim(), scenario: $('scn').value.trim() }));
   $('join').onclick = () => { const code = $('code').value; connect(() => sendRaw({ t: 'join', code, rulesVersion: $('ver').value.trim() })); };
   $('resume').onclick = () => { retry = 0; connect(sendResume); };
-  $('leave').onclick = () => { log('나감'); end(); };
+  $('leave').onclick = () => { sendRaw({ t: 'leave' }); log('나감'); end(); };
+  $('drop').onclick = () => { wantOpen = false; clearTimeout(retryTimer); log('연결만 끊음 (토큰 유지 → "재접속" 버튼)'); ws.close(1000); };
   $('send').onclick = () => { const v = $('text').value; if (v) { relay({ type: 'text', text: v }); $('text').value = ''; } };
   $('text').onkeydown = (e) => { if (e.key === 'Enter') $('send').click(); };
   $('cmd-move').onclick = () => relay({ type: 'move', id: 'D1', dest: { r: 3, c: 4 } });
