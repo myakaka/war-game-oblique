@@ -1,3 +1,14 @@
+# 난이도 설명 정리 + 오늘 마무리 (2026-12-06)
+
+- 문제: 강이 없는 전장(우글레다르, 소형)의 어려움 설명에 "도하 지점" 문구가 나옴. 소형은 대칭 AI인데 일반 문구가 나옴.
+- 수정(문구만, 규칙·시드 무관): `strings.js` 에 `profile.hard.desc.vuhledar`(=호스토멜 문구), `profile.{easy,normal,hard}.desc.skirmish`(=대칭 전장 문구) 추가, ko/en. `engine.js` `profileDesc` 가 `profile.<id>.desc.<시나리오id>` 를 먼저 찾음. 테스트 285 통과.
+- 상태: 이 문구 수정은 **아직 커밋 안 함**. v28(`bff1352`)까지는 푸시 완료. 미추적 `docs/oblique/props-phone.png`, `reference/캡처.JPG`, `tools/__pycache__/` 는 일부러 둠.
+- 로컬 웹서버(`python -m http.server 8765 --bind 127.0.0.1`)는 껐음. 화면 확인·플레이 때 다시 띄우고 Ctrl+F5.
+- 다시 시작할 때: 플레이는 `tools/claude-play.js`(`CP.init/ready/view/map/sel/move/attack/scout/wait/end/place/deployDone`) + Chrome. 직접 배치면 러시아가 먼저 배치. 시드 비교 `node tools/check.js` 약 17분.
+- 다음에 볼 곳: (1) 난이도 설명 레이아웃·문구 길이(사용자가 더 손볼지 확인) (2) 우글레다르 직접 플레이로 공격 균형 판단(AI 공격은 0~2%), 공격 쪽 박격포 보강은 미룬 상태 (3) 총구 기울기(`PROPS.windows.gun.rot -35`)·유리 조각 크기 실제 화면 확인, 휴대폰·튜토리얼·러시아 쪽 화면 미확인.
+
+---
+
 # 도심이 직접 사격선을 막음 + 우글레다르 마을 열기 (2026-12-06, 규칙 v28)
 
 - 사용자와 하나씩 정한 것: 막는 지형은 **도심만** · 사격선 **중간 칸**만 막고 끝 칸(쏘는 칸·맞는 칸)은 안 막음 · 곡사화기(박격포·포병)는 넘김 · 시야는 그대로 · **모든 전장** 적용(시나리오 `terrainBlocksFire: false`로 끌 수 있음) · 우글레다르 11·14행 도심 6칸을 평지로(안 2: 앞뒤 줄 열기, 거점 4칸과 12~13행 동서 5칸은 도심).
