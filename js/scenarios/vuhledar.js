@@ -95,7 +95,7 @@ SCENARIOS.push({
   },
   coverCells: VUHLEDAR_COVER_CELLS,
   defaultCover: 'crater',
-  placementZones: { ua: { rows: [9, 15] }, ru: null },   // 방어군만 직접 배치 가능 (공격군은 고정)
+  placementZones: { ua: { rows: [9, 15] }, ru: { rows: [0, 5] } },   // 양쪽 직접 배치 가능 (공격군은 위쪽 0~5행. 안 하면 위의 고정 배치)
   zoneLabelKey: 'scen.vuhledar.zone',
   river: null,
   aiConstants: {},
