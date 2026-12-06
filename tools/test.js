@@ -507,6 +507,13 @@ test('박격포: 기갑은 맞아도 후퇴하지 않고, 파편 피해는 받�
   jsonEq([tank.r, tank.c], [tgt.r + 1, tgt.c]);
 });
 
+test('AI 경로: 목표가 못 들어가는 칸(도심)이어도 기갑의 거리 지도가 유한함 (가장 가까운 들어갈 수 있는 칸이 목표)', () => {
+  E.loadScenario('vuhledar');
+  const r = run(`(() => { const goal = { r: 12, c: 6 }, f = distanceField('armor', goal);
+    return [terrainAt(goal.r, goal.c).impassableFor.includes('armor'), isFinite(f[idx(0, 6)]), f[idx(12, 4)], isFinite(f[idx(goal.r, goal.c)])].join(); })()`);
+  assert.equal(r, 'true,true,0,false');
+});
+
 test('fires: 설정 메뉴 값(state.firesOv)은 그 진영의 다음 턴부터 적용', () => {
   const st = firesState();
   st.firesOv = { artillery: { range: 7, cooldown: 0 } };

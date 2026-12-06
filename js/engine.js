@@ -1690,7 +1690,7 @@ function pushVictoryIfAny(state, events) {
 
 /* =========================== 9. AI =========================== */
 // _distCache: 2절 위쪽에 선언 (loadScenario 가 비움)
-/** goal 칸까지의 근사 이동 비용 지도 (유닛 무시, 지형만) */
+/** goal 칸까지의 근사 이동 비용 지도 (유닛 무시, 지형만). 병종이 goal 에 못 들어가면(도심 거점의 기갑·야포) goal 에서 가장 가까운 들어갈 수 있는 칸들을 대신 목표로 */
 function distanceField(unitTypeKey, goal) {
   const key = `${unitTypeKey}|${goal.r},${goal.c}`;
   if (_distCache.has(key)) return _distCache.get(key);
@@ -1702,10 +1702,17 @@ function distanceField(unitTypeKey, goal) {
   };
   const dist = new Array(N * N).fill(Infinity);
   const done = new Array(N * N).fill(false);
-  const g = idx(goal.r, goal.c);
-  dist[g] = 0;
+  let seeds = [goal];
+  if (!isFinite(enterCost(goal.r, goal.c))) {
+    for (let d = 1; d <= 2 * N; d++) {
+      seeds = [];
+      for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (manhattan({ r, c }, goal) === d && isFinite(enterCost(r, c))) seeds.push({ r, c });
+      if (seeds.length) break;
+    }
+  }
+  for (const s of seeds) dist[idx(s.r, s.c)] = 0;
   // 다익스트라 (비용은 작은 정수 → 버킷 큐. 결과는 예전의 전체 탐색 방식과 같음)
-  const buckets = [[g]];
+  const buckets = [seeds.map((s) => idx(s.r, s.c))];
   for (let d = 0; d < buckets.length; d++) {
     const list = buckets[d];
     if (!list) continue;
