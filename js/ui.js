@@ -3969,6 +3969,7 @@
     ui.state.actLimits = ui.online ? ui.online.act : actLimitsOf(ui.act);   // 설정 메뉴의 행동 한도 (온라인은 방장의 값). 시뮬레이션은 쓰지 않음
     if (GAME_CONFIG.FIRES) ui.state.firesOv = ui.online && ui.online.fire ? ui.online.fire : firesOvOf(ui.fire);   // 화력 설정 (온라인은 방장의 값) (fires 시나리오만. 없으면 상태에 키를 만들지 않음)
     const first = startTurn(ui.state);   // 첫 진영의 1라운드 예약 투입이 있으면 여기서 등장
+    const replayed = ui.online && ui.online.restored ? Online.replayInto(ui.state, PLAYER) : false;   // 온라인 복귀: 서버 기록의 명령을 연출 없이 다시 적용 (판이 이미 끝났으면 true)
     ui.view = ui.state;
     ui.selectedId = null;
     ui.inspectId = null;
@@ -3983,9 +3984,10 @@
     setScreen('game');
     renderLog();
     render();
+    if (replayed) { showResult(); return; }
     const go = () => { startZoomOnOwn(); if (ui.state.turn === PLAYER) showBanner(PLAYER, ui.state.round); runAiTurn(); };
     const sid = GAME_CONFIG.SCENARIO_ID;
-    if (ui.practice || !goalSeen(sid)) { if (!ui.practice) goalMark(sid); showGoalScene(go); } else go();   // 목표 장면: 연습 판은 매번, 일반 판은 그 시나리오를 처음 시작할 때만 (2인 대전은 위에서 가림막으로 갔으므로 여기 오지 않음). AI 첫 턴은 닫은 뒤에
+    if (!(ui.online && ui.online.restored) && (ui.practice || !goalSeen(sid))) { if (!ui.practice) goalMark(sid); showGoalScene(go); } else go();   // 목표 장면: 연습 판은 매번, 일반 판은 그 시나리오를 처음 시작할 때만 (2인 대전은 위에서 가림막으로 갔으므로 여기 오지 않음). AI 첫 턴은 닫은 뒤에
   }
 
   /* ---------- 시작 전 배치 (유닛 트레이 → 초록 구역의 칸) ---------- */
@@ -5985,7 +5987,7 @@
   ui.useCurtain = loadPref(OPT_CURTAIN_KEY, true);
   /* ---------- 온라인 대전 (js/online.js): 화면과 연결하는 부분 ---------- */
   function startOnlineGame(p) {
-    ui.online = { act: p.act, fire: p.fire, starting: true, savedDeploy: ui.manualDeploy };
+    ui.online = { act: p.act, fire: p.fire, starting: true, restored: !!p.restored, savedDeploy: ui.manualDeploy };   // restored: 새로고침 뒤 복귀 (기록을 조용히 다시 적용)
     ui.mode = 'ai';              // 컴퓨터 상대 모드의 화면 흐름을 그대로 쓰고, 상대 턴만 원격 명령으로 채움
     ui.practice = false;
     ui.draftComps = null;
@@ -6028,4 +6030,5 @@
   setLanguage(initialLang());   // 정적 문구·범례·난이도 목록·화면을 현재 언어로
   applyDocTitle();
   showMenu();   // 처음 실행이면 메뉴가 튜토리얼을 맨 위·강조로 보여 줌 (js/menu.js)
+  if (Online.hasSaved()) Online.restore();   // 온라인 판 중에 새로고침했으면 같은 자리로 돌아감
 })();

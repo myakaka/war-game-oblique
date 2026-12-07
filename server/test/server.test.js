@@ -149,6 +149,37 @@ test('재접속 복귀 (실제 시나리오)', async () => {
   for (const x of [a, b2, evil]) x.ws.close();
 });
 
+test('새로고침 복귀 (full): 내가 보낸 것도 mine 표시로 순서대로 돌려받음', async () => {
+  const a = await client(); send(a, { t: 'create', rulesVersion: 'v1', scenario: 'demo' });
+  const { code, token } = await next(a, 'created');
+  const b = await client(); send(b, { t: 'join', code, rulesVersion: 'v1' });
+  await next(b, 'joined');
+  send(a, { t: 'relay', data: { type: 'text', text: 'one' } });
+  await next(b, 'relay');
+  send(b, { t: 'relay', data: { type: 'text', text: 'two' } });
+  await next(a, 'relay');
+  send(a, { t: 'relay', data: { type: 'text', text: 'three' } });
+  await next(b, 'relay');
+  a.ws.terminate();                                   // 방장이 새로고침
+  await wait(100);
+  const a2 = await client();
+  send(a2, { t: 'resume', code, token, ack: 0, full: true });
+  assert.equal((await next(a2, 'resumed')).upTo, 3);   // 기록의 마지막 번호
+  await until(() => a2.msgs.filter((m) => m.t === 'relay').length === 3);
+  const got = a2.msgs.filter((m) => m.t === 'relay');
+  assert.deepEqual(got.map((m) => m.data.text), ['one', 'two', 'three']);
+  assert.deepEqual(got.map((m) => !!m.mine), [true, false, true]);
+  // full 이 아니면 내 것은 오지 않음 (기존 동작)
+  const a3 = await client(); send(a3, { t: 'resume', code, token, ack: 0 });
+  await next(a3, 'resumed');
+  await until(() => a3.msgs.filter((m) => m.t === 'relay').length === 1);
+  assert.deepEqual(a3.msgs.filter((m) => m.t === 'relay').map((m) => m.data.text), ['two']);
+  // full 값이 불리언이 아니면 형식 오류
+  const a4 = await client(); send(a4, { t: 'resume', code, token, ack: 0, full: 'yes' });
+  assert.equal((await next(a4, 'error')).code, 'bad_message');
+  for (const x of [a2, a3, a4, b]) x.ws.close();
+});
+
 test('유예 시간이 지나면 자리 만료, 방은 비면 정리됨', async () => {
   const a = await client(); send(a, { t: 'create', rulesVersion: 'v1', scenario: 'demo' });
   const created = await next(a, 'created');

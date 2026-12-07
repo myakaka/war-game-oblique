@@ -51,7 +51,8 @@ class Rooms {
     return {};
   }
 
-  resume(ws, code, token, ack) {
+  /** full=true: 새로고침 뒤 복귀. 내가 보낸 명령도 mine 표시로 함께 돌려줘서 클라이언트가 판을 처음부터 다시 만들 수 있게 한다 */
+  resume(ws, code, token, ack, full) {
     const room = this.rooms.get(code);
     if (!room) return { error: 'room_unavailable', fail: true };
     const seat = room.seats.findIndex((s) => s && sameToken(s.token, token));
@@ -62,8 +63,11 @@ class Rooms {
     if (s.ws && s.ws !== ws) { s.ws.ctx.replaced = true; s.ws.close(4000, 'replaced'); }   // 같은 자리의 이전 연결은 닫는다
     this.attach(room, seat, ws);
     const other = room.seats[1 - seat];
-    send(ws, { t: 'resumed', seat, scenario: room.meta.scenario, peer: other ? (other.ws ? 'present' : other.gone ? 'gone' : 'away') : 'none' });
-    for (const e of room.log) if (e.from !== seat && e.seq > ack) send(ws, { t: 'relay', seq: e.seq, data: e.data });   // 놓친 메시지
+    send(ws, { t: 'resumed', seat, scenario: room.meta.scenario, peer: other ? (other.ws ? 'present' : other.gone ? 'gone' : 'away') : 'none', upTo: room.log.length ? room.log[room.log.length - 1].seq : 0 });   // upTo: 이어서 보내는 기록의 마지막 번호 (여기까지 받으면 복귀 끝)
+    for (const e of room.log) {   // 놓친 메시지 (full 이면 내 것도)
+      if (e.seq <= ack || (e.from === seat && !full)) continue;
+      send(ws, e.from === seat ? { t: 'relay', seq: e.seq, data: e.data, mine: true } : { t: 'relay', seq: e.seq, data: e.data });
+    }
     if (other) send(other.ws, { t: 'peer', state: 'back' });
     this.log('room_resumed', { rid: rid(code) });
     return {};

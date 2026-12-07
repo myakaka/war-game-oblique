@@ -72,7 +72,7 @@ function createApp(over = {}) {
         } else {   // join, resume: 코드 대입 공격 방지
           if (limits.joinBlocked(ip)) r = { error: 'rate_limited' };
           else {
-            r = msg.t === 'join' ? rooms.join(ws, msg.code, msg.rulesVersion) : rooms.resume(ws, msg.code, msg.token, msg.ack);
+            r = msg.t === 'join' ? rooms.join(ws, msg.code, msg.rulesVersion) : rooms.resume(ws, msg.code, msg.token, msg.ack, msg.full);
             if (r.fail) limits.joinFailed(ip);
           }
         }

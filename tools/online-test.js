@@ -102,6 +102,66 @@ for (const id of SCENARIOS) {
   });
 }
 
+/** 서버 기록(두 진영의 명령이 섞인 순서)으로 새 판을 다시 만들 수 있는지: 새로고침 복귀 */
+function restoreCheck(scenarioId, seed, maxTurns = 24) {
+  const A = client(scenarioId, seed), B = client(scenarioId, seed);
+  const rnd = rngOf(seed ^ 0xbeef);
+  const log = [];   // 서버가 보관하는 기록과 같은 모양 (네트워크를 지난 JSON)
+  const fresh = () => client(scenarioId, seed);   // 새로고침한 브라우저: 시작 상태 + 같은 시드의 주사위
+  let checks = 0, partialOwn = 0, partialPeer = 0;
+  for (let turn = 0; turn < maxTurns && !A.st.winner; turn++) {
+    const [mover, follower] = turn % 2 === 0 ? [A, B] : [B, A];
+    const side = mover.st.turn, other = mover.run('GAME_CONFIG.ROUND_ORDER').find((x) => x !== side);   // other = 상대 진영
+    const before = JSON.stringify(follower.st);
+    const cmds = JSON.parse(JSON.stringify(playTurn(mover, rnd)));
+    // (1) 내 턴 한가운데에서 새로고침: 이미 보낸 명령까지 내 판에 다시 적용돼야 함
+    const R1 = fresh();
+    const rest1 = R1.Online.replay(R1.st, JSON.parse(JSON.stringify(log.concat(cmds))), R1.dice, side, R1.E.endTurn);
+    assert.equal(JSON.stringify(rest1), '[]', `내 턴 중간: 남는 명령 없음 (턴 ${turn}, side ${side}, R1.turn ${R1.st.turn}, cmds ${cmds.length}, log ${log.length})`);
+    assert.equal(JSON.stringify(R1.st), JSON.stringify(mover.st), `턴 ${turn}: 내 턴 중간 복귀 (${scenarioId})`);
+    if (cmds.length) partialOwn++;
+    // (2) 같은 시점을 상대 눈으로: 상대 턴 중간이면 적용하지 않고 돌려줌 (평소처럼 재생하도록)
+    const R2 = fresh();
+    const rest2 = R2.Online.replay(R2.st, JSON.parse(JSON.stringify(log.concat(cmds))), R2.dice, other, R2.E.endTurn);
+    assert.equal(JSON.stringify(rest2), JSON.stringify(cmds), '상대 턴 중간: 명령을 그대로 돌려줌');
+    assert.equal(JSON.stringify(R2.st), before, '상대 턴 중간: 판은 그 턴 시작 그대로');
+    if (cmds.length) partialPeer++;
+    // 턴을 마무리해서 기록에 넣고 상대에게 전달
+    const wire = [...cmds, { type: 'sync', hash: mover.Online.stateHash(mover.st), round: mover.st.round }, { type: 'endTurn' }];
+    mover.E.endTurn(mover.st);
+    follower.Online.applyTurn(follower.st, cmds, follower.dice);
+    if (!follower.st.winner) follower.E.endTurn(follower.st);
+    log.push(...wire);
+    // (3) 턴이 끝난 시점에서 새로고침 (양쪽 입장)
+    for (const mine of [side, other]) {
+      const R = fresh();
+      const rest = R.Online.replay(R.st, JSON.parse(JSON.stringify(log)), R.dice, mine, R.E.endTurn);
+      assert.equal(JSON.stringify(rest), '[]');
+      assert.equal(JSON.stringify(R.st), JSON.stringify(mover.st), `턴 ${turn}: 턴 끝 복귀 (${scenarioId})`);
+      checks++;
+    }
+  }
+  return { checks, partialOwn, partialPeer, log };
+}
+
+for (const id of SCENARIOS) {
+  test(`새로고침 복귀: ${id} 기록으로 다시 만든 판이 원래 판과 완전히 같음`, () => {
+    const r1 = restoreCheck(id, 31337);
+    const r2 = restoreCheck(id, 7);
+    assert.ok(r1.checks + r2.checks > 0);
+    assert.ok(r1.partialOwn + r2.partialOwn > 0, '턴 중간 복귀가 한 번은 검사돼야 함');
+  });
+}
+
+test('새로고침 복귀: 기록의 지문이 다르면 예외 (어긋난 판을 조용히 이어 가지 않음)', () => {
+  const { log } = restoreCheck('skirmish', 99, 6);
+  const bad = JSON.parse(JSON.stringify(log));
+  const sy = bad.find((c) => c.type === 'sync');
+  sy.hash = sy.hash === '0'.repeat(16) ? '1'.repeat(16) : '0'.repeat(16);
+  const R = client('skirmish', 99);
+  assert.throws(() => R.Online.replay(R.st, bad, R.dice, R.st.turn, R.E.endTurn), /desync/);
+});
+
 test('주사위 스트림을 따로 쓰면(공유 안 하면) 판이 어긋남 → 검사가 실제로 잡아냄', () => {
   const A = client('skirmish', 5), B = client('skirmish', 6);   // 시드가 다름
   const rnd = rngOf(1);

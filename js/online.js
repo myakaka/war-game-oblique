@@ -73,6 +73,31 @@ const Online = (() => {
     return actions;
   }
 
+  /**
+   * 새로고침 복귀: 시작부터의 명령 기록(start 제외, 두 진영 것이 섞인 순서 그대로)을 새 판에 조용히 다시 적용한다.
+   * 턴 하나 = endTurn 까지의 명령. 끝난 턴은 applyTurn 으로 적용하고 지문(sync)을 비교한 뒤 endTurnFn 으로 턴을 넘긴다.
+   * 끝나지 않은 마지막 턴이 내 것이면 그대로 적용하고, 상대 것이면 적용하지 않고 돌려준다 (평소처럼 상대 턴 재생으로 보여 줌).
+   * 지문이 어긋나거나 규칙에 어긋나면 예외. 반환: 아직 적용하지 않은 상대 명령 목록
+   */
+  function replay(st, cmds, rng, mySide, endTurnFn) {
+    let chunk = [];
+    const body = (list) => list.filter((c) => c.type !== 'sync' && c.type !== 'endTurn');
+    for (const c of cmds) {
+      if (c.type === 'start' || c.type === 'text' || c.type === 'deploy') continue;
+      chunk.push(c);
+      if (c.type !== 'endTurn') continue;
+      applyTurn(st, body(chunk), rng);
+      const theirs = syncOf(chunk);
+      if (theirs && theirs !== stateHash(st)) throw new Error('online: desync while restoring');
+      endTurnFn(st);
+      chunk = [];
+      if (st.winner) return [];
+    }
+    if (!chunk.length) return [];
+    if (st.turn === mySide) { applyTurn(st, body(chunk), rng); return []; }
+    return chunk;
+  }
+
   /** 가진 명령 목록에서 상태 지문(sync)을 뽑음. 없으면 null */
   const syncOf = (cmds) => { const s = cmds.filter((c) => c.type === 'sync').pop(); return s ? s.hash : null; };
 
@@ -84,6 +109,17 @@ const Online = (() => {
   let waiter = null;            // nextTurn 이 기다리는 중이면 { st, resolve }
   let statusEl = null;
   const API = {};
+
+  /* 새로고침 복귀용: 같은 탭(sessionStorage)에만 방 코드·자리 토큰·자리 번호를 둔다. 탭을 닫으면 사라지고, 방을 나가거나 끝나면 지운다 */
+  const SAVE_KEY = 'warOnlineSession';
+  const saveSession = () => { try { if (S && S.code && S.token) sessionStorage.setItem(SAVE_KEY, JSON.stringify({ code: S.code, token: S.token, seat: S.seat })); } catch (e) { /* 저장 불가면 복귀만 안 됨 */ } };
+  const clearSaved = () => { try { sessionStorage.removeItem(SAVE_KEY); } catch (e) { /* 무시 */ } };
+  const loadSaved = () => {
+    try {
+      const o = JSON.parse(sessionStorage.getItem(SAVE_KEY));
+      return o && typeof o.code === 'string' && /^[0-9a-f]{1,64}$/.test(o.token) && (o.seat === 0 || o.seat === 1) ? o : null;
+    } catch (e) { return null; }
+  };
 
   const wsUrl = () => (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws';
   const supported = () => typeof WebSocket !== 'undefined' && typeof location !== 'undefined' && /^https?:$/.test(location.protocol);
@@ -130,11 +166,12 @@ const Online = (() => {
   }
   function scheduleRetry() {
     const wait = Math.min(1000 * 2 ** retry++, 8000);
-    retryTimer = setTimeout(() => { if (S && !S.ended) connect(() => sendRaw({ t: 'resume', code: S.code, token: S.token, ack: S.ack })); }, wait);
+    retryTimer = setTimeout(() => { if (S && !S.ended) connect(() => sendRaw({ t: 'resume', code: S.code, token: S.token, ack: S.ack, full: false, ...(S.phase === 'restoring' ? { ack: 0, full: true } : {}) })); }, wait);
   }
 
   /** 서버에 닿지 않거나 되돌릴 수 없는 오류: 로비 단계면 로비에 표시, 게임 중이면 알림 후 메뉴로 */
   function fail(errKey) {
+    if (S && S.phase === 'restoring') { restoreFail(errKey); return; }
     const inGame = S && S.phase === 'playing';
     if (inGame) { fatal(env.t(errKey)); return; }
     if (S && S.joined) sendRaw({ t: 'leave' });
@@ -152,23 +189,25 @@ const Online = (() => {
     if (!S) return;                                  // 이미 나간 세션에 늦게 도착한 메시지
     switch (m.t) {
       case 'created':
-        S.code = m.code; S.token = m.token; S.seat = m.seat; S.joined = true; S.peer = 'none';
+        S.code = m.code; S.token = m.token; S.seat = m.seat; S.joined = true; S.peer = 'none'; saveSession();
         lobby.view = 'host'; lobby.draw(); flush(); break;
       case 'joined':
-        S.code = m.code; S.token = m.token; S.seat = m.seat; S.joined = true; S.peer = 'present';
+        S.code = m.code; S.token = m.token; S.seat = m.seat; S.joined = true; S.peer = 'present'; saveSession();
         if (!SCENARIOS_OK.includes(m.scenario)) { fail('online.err.scenario'); break; }
         env.loadScenario(m.scenario);
         lobby.view = 'guest'; lobby.draw(); flush(); break;
       case 'resumed':
+        if (S.phase === 'restoring') { S.peer = m.peer; S.scenario = m.scenario; S.upTo = m.upTo || 0; S.replay = []; S.ack = 0; restoreIfDone(); break; }
         S.peer = m.peer; setStatus(S.peer === 'away' ? env.t('online.peerLeft') : null); flush(); break;
       case 'peer': onPeer(m.state); break;
       case 'relay': {
         if (m.seq <= S.ack) break;                  // 재접속 때 다시 온 것은 버림
         S.ack = m.seq;
+        if (S.phase === 'restoring') { S.replay.push(m.data); restoreIfDone(); break; }
         onCmd(m.data); break;
       }
       case 'ack': break;
-      case 'closed': if (S.phase === 'playing') fatal(env.t(m.reason === 'host_left' ? 'online.peerGone' : 'online.closed')); else { teardown(); lobby.view = 'entry'; lobby.err = m.reason === 'host_left' ? 'online.peerGone' : 'online.closed'; lobby.draw(); } break;
+      case 'closed': if (S.phase === 'restoring') restoreFail('online.closed'); else if (S.phase === 'playing') fatal(env.t(m.reason === 'host_left' ? 'online.peerGone' : 'online.closed')); else { teardown(); lobby.view = 'entry'; lobby.err = m.reason === 'host_left' ? 'online.peerGone' : 'online.closed'; lobby.draw(); } break;
       case 'error': onError(m); break;
       default: break;
     }
@@ -176,6 +215,7 @@ const Online = (() => {
 
   function onError(m) {
     const code = m.code;
+    if (S && S.phase === 'restoring') { restoreFail(['room_unavailable', 'seat_expired', 'resync_needed'].includes(code) ? 'online.restoreFail' : 'online.err.generic'); return; }
     if (code === 'no_peer' || code === 'not_in_room') return;
     if (S && S.phase === 'playing' && ['room_unavailable', 'seat_expired', 'resync_needed'].includes(code)) { fatal(env.t('online.peerGone')); return; }
     if (!S || S.phase !== 'playing') {
@@ -272,6 +312,7 @@ const Online = (() => {
   /** delayClose: 나간다는 메시지를 막 보냈으면 서버가 읽을 시간을 조금 주고 닫음 (보내기와 닫기가 뒤바뀌어 도착하는 환경 방어) */
   function teardown(delayClose = false) {
     clearTimeout(retryTimer);
+    clearSaved();
     if (S) S.ended = true;
     const sock = ws; ws = null;
     if (sock) {
@@ -283,13 +324,63 @@ const Online = (() => {
   }
   API.bind = (e) => { env = e; };
 
+  /* ---------- 새로고침 복귀 ---------- */
+  API.hasSaved = () => supported() && !!loadSaved();
+  API.restoring = () => !!S && !!S.pendingReplay;
+  /** 페이지를 다시 열 때 ui.js 가 부름: 저장된 방 코드·토큰으로 같은 자리에 돌아가 서버 기록을 받는다 */
+  API.restore = () => {
+    const sv = loadSaved();
+    if (!sv) return false;
+    newSession(sv.seat === 0 ? 'host' : 'guest');
+    S.code = sv.code; S.token = sv.token; S.seat = sv.seat; S.joined = true; S.phase = 'restoring'; S.replay = []; S.upTo = null;
+    connect(() => { setStatus(env.t('online.restoring')); sendRaw({ t: 'resume', code: S.code, token: S.token, ack: 0, full: true }); });
+    return true;
+  };
+  function restoreFail(key) {
+    teardown();
+    env.fatal(env.t(key), () => env.toMenu());
+  }
+  /** 서버가 말한 마지막 번호까지 받았으면 복귀를 마무리 */
+  function restoreIfDone() {
+    if (!S || S.phase !== 'restoring' || S.upTo === null || S.ack < S.upTo) return;
+    const cmds = S.replay; S.replay = [];
+    const si = cmds.findIndex((c) => c.type === 'start');
+    setStatus(null);
+    if (!SCENARIOS_OK.includes(S.scenario)) { restoreFail('online.err.scenario'); return; }
+    if (si < 0) {                                    // 아직 시작 전이었음: 대기실로 돌아감
+      S.phase = 'lobby';
+      env.loadScenario(S.scenario);
+      API.openLobby(true);
+      return;
+    }
+    const start = cmds[si];
+    if (!SCENARIOS_OK.includes(start.scenario)) { restoreFail('online.err.scenario'); return; }
+    S.phase = 'playing'; S.rng = createSeededRng(start.seed); S.scenario = start.scenario; inbox = [];
+    S.pendingReplay = cmds.slice(si + 1);
+    env.loadScenario(start.scenario);
+    env.startGame({ role: S.role, seed: start.seed, act: start.act === undefined ? null : start.act, fire: start.fire, restored: true });
+    if (!S) return;
+    if (S.peer === 'gone') { fatal(env.t('online.peerGone')); return; }
+    const note = env.t('online.restoredNote');
+    setStatus(S.peer === 'away' ? env.t('online.peerLeft') : note);
+    if (S.peer !== 'away') setTimeout(() => { if (statusEl && statusEl.textContent === note) setStatus(null); }, 6000);
+  }
+  /** startBattle 가 새 판을 만든 직후 부름: 기록을 조용히 적용. 판이 끝났으면 true */
+  API.replayInto = (st, mySide) => {
+    const list = S && S.pendingReplay; if (!list) return false;
+    S.pendingReplay = null;
+    try { inbox = replay(st, list, S.rng, mySide, endTurn); }
+    catch (e) { console.error(e); setTimeout(() => fatal(env.t('online.desync')), 0); }
+    return !!st.winner;
+  };
+
   /* ---------- 로비 화면 (시작 메뉴의 "온라인 대전") ---------- */
   const lobby = { view: 'entry', err: null, draw: () => {}, close: () => {} };
   const fmtCode = (c) => (c || '').replace(/(.{5})(?=.)/g, '$1-');
 
-  API.openLobby = () => {
-    teardown();
-    lobby.view = 'entry'; lobby.err = null;
+  API.openLobby = (keep) => {
+    if (!keep) teardown();
+    lobby.view = keep ? (S.role === 'host' ? 'host' : 'guest') : 'entry'; lobby.err = null;
     lobby.close = () => env.hideOverlay();
     lobby.draw = () => draw();
     draw();
@@ -356,6 +447,6 @@ const Online = (() => {
     beginGame(msg);
   }
 
-  if (typeof module !== 'undefined' && module.exports) { module.exports.Online = { stateHash, applyTurn, syncOf }; }
-  return Object.assign(API, { stateHash, applyTurn, syncOf });
+  if (typeof module !== 'undefined' && module.exports) { module.exports.Online = { stateHash, applyTurn, syncOf, replay }; }
+  return Object.assign(API, { stateHash, applyTurn, syncOf, replay });
 })();

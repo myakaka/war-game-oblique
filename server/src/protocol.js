@@ -80,8 +80,8 @@ function parseClient(raw) {
   switch (m.t) {
     case 'create': return metaOk(m.rulesVersion) && metaOk(m.scenario) ? { msg: { t: 'create', rulesVersion: m.rulesVersion, scenario: m.scenario } } : { error: 'bad_message' };
     case 'join': return normalizeCode(m.code) && metaOk(m.rulesVersion) ? { msg: { t: 'join', code: normalizeCode(m.code), rulesVersion: m.rulesVersion } } : { error: 'bad_message' };
-    case 'resume': return normalizeCode(m.code) && isStr(m.token, 64, /^[0-9a-f]+$/) && isInt(m.ack, 0, 1e9)
-      ? { msg: { t: 'resume', code: normalizeCode(m.code), token: m.token, ack: m.ack } } : { error: 'bad_message' };
+    case 'resume': return normalizeCode(m.code) && isStr(m.token, 64, /^[0-9a-f]+$/) && isInt(m.ack, 0, 1e9) && (m.full === undefined || typeof m.full === 'boolean')
+      ? { msg: { t: 'resume', code: normalizeCode(m.code), token: m.token, ack: m.ack, full: m.full === true } } : { error: 'bad_message' };
     case 'relay': { const data = validateRelay(m.data); return data ? { msg: { t: 'relay', data } } : { error: 'bad_command' }; }
     case 'leave': return { msg: { t: 'leave' } };
     case 'ping': return { msg: { t: 'ping' } };
