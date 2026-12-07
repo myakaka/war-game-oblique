@@ -279,6 +279,9 @@
 - [ ] 호스토멜·우글레다르·대칭 전장 AI의 엄폐물 활용
 - [ ] 영어 화면(메뉴 제목, 새 문구)·모바일, 연기·날씨 움직임
 - [ ] 맵 만들기 영어·휴대폰 화면·파일 내보내기/가져오기, 튜토리얼 처음부터 끝까지
+- [ ] **폰 Chrome 주소창 없애기(PWA)**: 지금은 화면이 스크롤되지 않아 주소창이 계속 보임. 서버는 Tailscale `http://`라 Chrome 이 매니페스트를 인정하지 않음 → ① 관리 콘솔(login.tailscale.com/admin/dns)에서 MagicDNS·HTTPS Certificates 켜기 ② 서버에서 `tailscale serve --bg <포트>`(funnel 아님, tailnet 안에서만) ③ 폰에서 `https://…ts.net` 로 열리는지 확인 ④ 그 뒤 `manifest.json`(`display: fullscreen`, 가로 고정)·192/512px 아이콘·`index.html` `<link rel="manifest">`·`tools/bundle.js` 가 dist 로 복사. 아이콘은 기존 이미지를 쓸지 새로 만들지 결정 필요. 대안: 설정에 전체 화면 버튼(HTTP 에서도 됨, Android 만).
+- [ ] **적 제압 표식 직접 확인(사용자, 12-08)**: 우글레다르에서 내 포병이 적 정중앙을 맞혔는데 제압이 안 걸린 것처럼 보인다는 보고. Claude 확인: 엔진은 정상(포병 정중앙 명중 → `suppressed`, test.js 285 통과·실패 0, 4개 시나리오 포함), 화면도 시야 안 적 유닛 왼쪽 위에 빨간 원 `−` 표식이 그려짐(`ui.js` unitHtml). 표식이 작아 못 봤을 가능성. 사용자가 다시 확인 후 결정: 표식을 키울지, `docs/rules.md` 115줄("적의 제압 표식은 없고")을 현재 동작에 맞게 고칠지(승인 대기).
+- [ ] `node tools/layout-check.js --save`: 기준선이 사선 뷰 이전 것이라 32건 전부 DIFF. 활성 시나리오 배치 확인 뒤 갱신(춘천은 비활성이라 무시).
 
 ## 알려진 문제
 - 도우미 도구: `end()` 전에 이동 후 사격이 남은 유닛을 알려 주지 않음, 아군이 사격선을 막는 경우를 놓침
