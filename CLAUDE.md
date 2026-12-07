@@ -3,7 +3,7 @@
 턴제 격자 전략 게임. HTML+CSS+JS, 외부 라이브러리 없음. 플레이어는 기본적으로 방어 측, AI가 공격 측. 모드: AI 대전, 2인 대전(화면 가림막). 최종 목표는 GitHub 배포와 온라인 대전.
 
 ## 파일 구조
-- `index.html`의 script 실행 순서를 지킨다: `strings` → `rules` → `ai-config` → `scenarios/*` → `engine` → `ai-intel` → `tutorial` → `zoom` → `fx` → `menu` → `custom-map` → `audio` → `rich-map` → `ui`.
+- `index.html`의 script 실행 순서를 지킨다: `strings` → `rules` → `ai-config` → `scenarios/*` → `engine` → `ai-intel` → `tutorial` → `zoom` → `fx` → `menu` → `custom-map` → `audio` → `rich-map` → `online` → `ui`.
 - 새 시나리오는 `js/scenarios/<id>.js`(`SCENARIOS.push`) 파일 하나와 script 한 줄로 추가한다. 형식은 `docs/rules.md`.
 - `hidden` 시나리오(튜토리얼·연습 판)는 시작 화면 목록과 시드 비교에서 빠진다.
 - 모듈(`import`)은 쓰지 않는다(더블클릭 `file://` 실행 유지). 한 파일 배포본은 `node tools/bundle.js` → `dist/index.html`.
@@ -47,6 +47,9 @@
 - 큰 파일(`engine.js`, `ui.js`)은 전체를 읽지 말고 검색으로 필요한 부분만 읽는다.
 - 단계가 끝나면 `docs/HANDOFF.md`에 30줄 이내로 정리한다(아직 없으면 새로 만든다): 끝난 것과 검증 결과, 변경한 주요 파일/함수/상수, 확정된 결정과 이유, 알려진 문제, 다음에 볼 곳.
 - 보고는 한국어로, 짧게. 코드나 긴 출력은 요약만.
+
+## 온라인 서버 (`online` 브랜치, `server/`)
+- 명령 릴레이 + 시드 공유 락스텝(서버는 규칙 판정 안 함). `master`는 GitHub Pages용이라 건드리지 않는다. 배포는 `online`에 push → 서버 PC clone에서 `./server/deploy.sh`(`server/README.md`). 방은 서버 메모리뿐이라 `server/` 변경 배포는 대전을 끊는다(게임 파일만이면 안 끊김). 테스트는 Docker(`node:22-alpine`): `cd server && npm test`, `node tools/online-test.js`. IP·경로·토큰은 저장소에 넣지 않는다.
 
 ## 문서 유지
 - 작업이 끝나면 CLAUDE.md와 docs/rules.md에 고칠 곳이 있는지 확인하고, 있으면 수정안만 보여 준다. 사용자가 승인하면 반영한다. 임의로 늘리지 않는다.
