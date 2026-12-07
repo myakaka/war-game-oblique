@@ -180,7 +180,7 @@ button.active, button[aria-pressed="true"], button[aria-selected="true"], button
 #board.rich .cell:has(.unit) .prop-cover, #board.rich .cell.can-move .prop-cover, #board.rich .cell.can-attack .prop-cover, #board.rich .cell.can-fire .prop-cover { opacity: 0.85; }
 .cell.fog .prop { filter: brightness(0.45) saturate(0.5); }
 .cell.can-move .prop, .cell.can-attack .prop, .cell.can-fire .prop, .cell:has(.unit) .prop { opacity: 0.45; }
-.col-labels { align-self: start; height: var(--lbl); }
+.col-labels { align-self: end; height: var(--lbl); }   /* 사선 뷰의 머리 자리(--head) 아래, 지도 윗변에 붙임 */
 .view-debug { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 40; pointer-events: none; overflow: visible; }
 .cell.fog::after {
   content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none;
