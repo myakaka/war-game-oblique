@@ -1,3 +1,4 @@
 assets-pack.zip
 assets/_raw/
 server/node_modules/
+server/.env

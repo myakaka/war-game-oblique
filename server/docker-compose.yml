@@ -1,6 +1,6 @@
 # 게임 서버 (정적 파일 + WebSocket, 한 포트).
-# 바인딩: 127.0.0.1:8090 (이 서버 자신) 과 Tailscale IP 100.73.23.119:8090 (확인용). 0.0.0.0 으로는 열지 않는다.
-# 기존 Nextcloud(8080), Syncthing(8384, 22000, 21027) 과 포트·네트워크가 겹치지 않는다 (이 파일 전용 네트워크 사용).
+# 바인딩: 127.0.0.1:8090 (이 서버 자신) 과 BIND_IP:8090 (server/.env 에 둔다, 커밋 안 함. server/.env.example 참고). 0.0.0.0 으로는 열지 않는다.
+# 다른 서비스와 포트·네트워크가 겹치지 않는다 (이 파일 전용 네트워크 사용).
 name: war-game
 services:
   game:
@@ -10,7 +10,7 @@ services:
     restart: unless-stopped
     ports:
       - "127.0.0.1:8090:8090"
-      - "100.73.23.119:8090:8090"
+      - "${BIND_IP:?server/.env 에 BIND_IP 를 설정할 것}:8090:8090"
     volumes:
       - ..:/game:ro            # 게임 저장소 루트 (읽기 전용). 서버는 index.html, js, css, assets, sound 만 내보낸다
     environment:
