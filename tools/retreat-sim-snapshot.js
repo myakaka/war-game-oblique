@@ -8,7 +8,7 @@ const loadEngine = require('./load-engine');
 const { E } = loadEngine({ quiet: true });
 const out = process.argv[2];
 const n = Number(process.argv[3]) || 60;
-const ids = process.argv.slice(4).length ? process.argv.slice(4) : ['hostomel', 'chuncheon'];
+const ids = process.argv.slice(4).length ? process.argv.slice(4) : ['hostomel'];
 const res = { games: n, rulesVersion: E.GAME_CONFIG.RULES_VERSION, results: {} };
 for (const id of ids) {
   E.loadScenario(id);

@@ -3322,10 +3322,9 @@ function diagnoseScoring(n = 100, opts = {}) {
 
 const ACTIVATION_COMBOS = {
   hostomel: [null, { def: 4, att: 4 }, { def: 3, att: 4 }, { def: 4, att: 3 }, { def: 5, att: 5 }],
-  chuncheon: [null, { def: 5, att: 6 }, { def: 4, att: 6 }, { def: 5, att: 5 }, { def: 4, att: 4 }],
 };
 /**
- * 행동 한도 조합별 simulateGames(n) 표 (보통 대 보통, 춘천은 공격 측 어려움-산개전술도 추가).
+ * 행동 한도 조합별 simulateGames(n) 표 (보통 대 보통).
  * 시나리오 기본값·overrides 만 사용 (설정 메뉴와 localStorage 는 읽지 않음)
  */
 function diagnoseActivations(n = 100, opts = {}) {
@@ -3335,8 +3334,7 @@ function diagnoseActivations(n = 100, opts = {}) {
       name: a ? t('dev.act.combo', { def: a.def, att: a.att }) : t('dev.act.none'),
       overrides: { activations: a },
     }));
-    const profiles = id === 'chuncheon' ? ['normal', 'hardSpread'] : ['normal'];
-    for (const p of profiles) {
+    for (const p of ['normal']) {
       const rows = diagnoseScenario(id, n, { ...opts, quiet: true, actColumn: true, att: p, def: 'normal', variants });
       out[`${id} ${p}`] = rows;
       if (!opts.quiet) {
@@ -3454,7 +3452,7 @@ function buildGameRecord(state, difficulty, mode = 'ai') {
   return rec;
 }
 
-/** 묶음별 누적 기록 요약: { 묶음: {scenario, games, <진영>Wins, avgRound, avg<진영>Losses, avgObjectives} }. scenarioId 가 없는 예전 기록은 춘천 */
+/** 묶음별 누적 기록 요약: { 묶음: {scenario, games, <진영>Wins, avgRound, avg<진영>Losses, avgObjectives} }. scenarioId 가 없는 예전 기록은 기본 시나리오 */
 function summarizeGameRecords(records) {
   const out = {};
   const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);

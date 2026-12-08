@@ -433,7 +433,7 @@ function symV2Position(state, ctx, u, pos) {
 }
 
 /* ---------- 후퇴·제압 규칙을 아는 점수 항목 (모든 시나리오 공통 모듈, 규칙 v12) ----------
- * 대칭 AI(v2)와 호스토멜·춘천의 기존 AI 가 같은 함수를 쓴다. 가중치 세트만 다르다 (V2 / AI_CONFIG.WEIGHTS).
+ * 대칭 AI(v2)와 호스토멜의 기존 AI 가 같은 함수를 쓴다. 가중치 세트만 다르다 (V2 / AI_CONFIG.WEIGHTS).
  * AI 가 쓰는 정보: 지형(공개), 맵 크기, 자기 유닛, 내 시야 안의 적 유닛, 내가 이번 턴에 제압한 유닛 id (내 사격 결과).
  * 안 보이는 칸은 비어 있다고 가정하고, 적의 제압 상태·체력 밖의 숨은 정보는 읽지 않는다.
  */
@@ -533,7 +533,7 @@ function retreatBlockedCount(state, ctx, u, pos) {
 }
 
 /**
- * 기존 AI(호스토멜·춘천)의 위치 위험: 알려진 적(보이는 적 + 기억)이 다음 턴에 줄 기대 피해로 직접·간접을 나눠 센다.
+ * 기존 AI(호스토멜)의 위치 위험: 알려진 적(보이는 적 + 기억)이 다음 턴에 줄 기대 피해로 직접·간접을 나눠 센다.
  * 공통 함수가 쓰는 가중치 W = AI_CONFIG.WEIGHTS (noRetreat, suppressRisk). 호출하는 쪽이 diff.risk (난이도별 위험 회피 배수)를 곱한다.
  */
 function aiRetreatRisk(state, ctx, W, u, pos) {

@@ -145,7 +145,7 @@ SCENARIOS.push({
     terrain: {
       plain: 'assets/terrain/plain.jpg', forest: 'assets/terrain/forest.jpg', river: 'assets/terrain/river.jpg',
       paddy: 'assets/terrain/wetland.jpg',
-      city: 'assets/vuhledar/ruined-town.webp',            // 파괴된 마을: 이 시나리오의 마을 칸 바닥에만 (호스토멜·춘천은 기존 질감)
+      city: 'assets/vuhledar/ruined-town.webp',            // 파괴된 마을: 이 시나리오의 마을 칸 바닥에만 (호스토멜은 기존 질감)
     },
     unitSet: 'hostomel',                                  // 박격포 그림(assets/units/hostomel/mortar.png)이 있으면 그것, 없으면 포병 그림 70%
     // 진영별 그림 (이 시나리오만): 러시아군 = assets/units/ru/, 우크라이나군 정찰 = assets/units/ua/recon.png. 나머지는 위 unitSet.

@@ -2025,6 +2025,7 @@
     scoutBtn.setAttribute('aria-pressed', String(!!ui.scoutMode));
     scoutBtn.textContent = t(ui.scoutMode ? 'btn.scoutOn' : 'btn.scout');
     scoutBtn.title = t('tip.scout', { n: GAME_CONFIG.SCOUT.range });
+    $('#btn-undo').hidden = !canUndo();
     $('#btn-wait').disabled = !(playerTurn && sel && !sel.acted);
     $('#btn-deselect').disabled = !(playerTurn && sel);
     renderControls();
@@ -2915,10 +2916,44 @@
     render();
   }
 
+  /** 이동 전보다 현재 시야 안의 적 유닛이 새로 늘었는가 (되돌리면 본 정보를 무르게 되므로 실행 취소 불가) */
+  function revealsNewEnemy(a, b) {
+    const seen = (s) => { const vis = getVisibleTiles(s, s.turn); return new Set(s.units.filter((e) => e.side !== s.turn && vis.has(idx(e.r, e.c))).map((e) => e.id)); };
+    const was = seen(a);
+    for (const id of seen(b)) if (!was.has(id)) return true;
+    return false;
+  }
+  /** 직전 이동을 되돌릴 수 있는가 (그 뒤 사격·정찰·대기·턴 종료가 없었고, 같은 판·같은 턴) */
+  function canUndo() {
+    const U = ui.undo;
+    if (!U || ui.online || ui.tut || !playerCanAct() || U.gameId !== ui.gameId || ui.state.turn !== U.turn) return false;
+    const u = getUnit(ui.state, U.id);
+    return !!u && samePos(u, U.to);
+  }
+  /** 직전 이동 되돌리기: 이동 전 상태를 그대로 복원 (상태 객체는 그대로 두고 내용만 교체), 그 이동이 남긴 로그·요약도 지움 */
+  function undoMove() {
+    if (!canUndo()) return;
+    const st = ui.state, U = ui.undo;
+    ui.undo = null;
+    for (const k of Object.keys(st)) delete st[k];
+    Object.assign(st, U.snap);
+    ui.turnEvents.length = U.turnEventsLen;
+    for (const [s, n] of Object.entries(U.logLens)) if (ui.logs[s]) ui.logs[s].length = Math.min(ui.logs[s].length, n);
+    ui.view = st;
+    ui.selectedId = U.id; ui.note = null; ui.inspectId = null;
+    hideTip(); clearHover(); closePop(false);
+    renderLog();
+    sfx('ui_cancel');
+    render();
+  }
+
   async function playerMove(id, dest) {
     const st = ui.state;
     const token = ui.gameId;
     const before = cloneState(st);
+    ui.undo = null;   // 새 이동이 확정되면 이전 실행 취소 기록은 사라짐 (바로 전 행동만 되돌림)
+    const logLens = Object.fromEntries(Object.entries(ui.logs).map(([s, l]) => [s, l.length]));
+    const turnEventsLen = ui.turnEvents.length;
     const reach = getReachableTiles(st, id).find((x) => samePos(x, dest));
     const events = moveUnit(st, id, dest);   // 상태는 여기서 확정
     // AI 모드는 기존과 같이 이동 후 시야 기준, 2인 모드는 양 진영의 이동 전/후 시야 기준
@@ -2958,6 +2993,10 @@
     ui.view = st;
     logEvents(events);
     if (ui.tut) tutRecord({ kind: 'move', unit: id, at: { r: dest.r, c: dest.c } }, events);
+    // 실행 취소 기록: 매복을 만났거나 이동으로 새 적이 보이게 됐으면 남기지 않음 (본 정보를 무를 수 없음). 온라인·튜토리얼은 지원 안 함
+    if (!st.winner && !ui.online && !ui.tut && mv && !events.some((e) => e.type === 'ambush') && !revealsNewEnemy(before, st)) {
+      ui.undo = { snap: before, id, to: { ...mv.to }, turn: st.turn, gameId: ui.gameId, logLens, turnEventsLen };
+    }
     if (st.winner) { render(); showResult(); return; }
     render();
   }
@@ -2966,6 +3005,7 @@
   function playerScout(id, center) {
     const st = ui.state;
     const before = cloneState(st);
+    ui.undo = null;   // 정찰은 되돌릴 수 없음
     const events = scoutArea(st, id, center);   // 상태는 여기서 확정
     Online.local('scout', st, { id, center });
     annotate(events, hotseat() ? visMapOf(before, st) : visMapOf(st));
@@ -2988,6 +3028,7 @@
     ui.busy = true;
     hideTip();
     const before = cloneState(st);
+    ui.undo = null;   // 사격은 되돌릴 수 없음
     const visBefore = getVisibleTiles(st, ui.viewer);
     const events = resolveAttack(st, id, target, ui.tut ? ui.tut.rng : Online.dice());   // 상태는 여기서 확정 (튜토리얼: 단계 시드, 온라인: 공유 시드, 그 밖: Math.random)
     Online.local('attack', st, { id, target });
@@ -3524,6 +3565,7 @@
     if (!ui.endArmed && endNeedsConfirm()) { armEnd(); return; }   // 첫 누름: 버튼만 확인 상태로
     disarmEnd(false);
     ui.clickSfx = null;
+    ui.undo = null;
     sfx('ui_turn_end');
     ui.selectedId = null;
     ui.inspectId = null;
@@ -3992,7 +4034,7 @@
 
   /* ---------- 시작 전 배치 (유닛 트레이 → 초록 구역의 칸) ---------- */
   const DEPLOY_KEY = 'chuncheon1950.lastDeployment';
-  /** 지난 배치 저장 칸: 춘천은 예전 키(진영 id) 그대로, 다른 시나리오는 '시나리오:진영' */
+  /** 지난 배치 저장 칸: 기본 시나리오는 예전 키(진영 id) 그대로, 다른 시나리오는 '시나리오:진영' */
   const deploySlot = (side) => (GAME_CONFIG.SCENARIO_ID === DEFAULT_SCENARIO_ID ? side : `${GAME_CONFIG.SCENARIO_ID}:${side}${GAME_CONFIG.DRAFT_ACTIVE ? ':draft' : ''}`);   // 직접 편성 판은 따로 기억
   function loadLastDeployment(side) {
     try {
@@ -4267,7 +4309,7 @@
 
   /* ---------- 시작 화면: 흐린 지도 배경 + 가운데 카드 ---------- */
   const OPT_DEPLOY_KEY = 'manualDeploy', OPT_CURTAIN_KEY = 'useCurtain';
-  const SCEN_KEY = 'scenarioId';   // 선택한 시나리오 (다음 방문 때 기억, 기본 춘천)
+  const SCEN_KEY = 'scenarioId';   // 선택한 시나리오 (다음 방문 때 기억, 기본 호스토멜)
   /** 저장된 선택이 없거나 숨긴(비활성) 시나리오면: 소형 전장, 없으면 목록 첫 번째 */
   function fallbackScenarioId() { const l = listScenarios(); return (l.find((x) => x.id === 'skirmish') || l[0] || { id: DEFAULT_SCENARIO_ID }).id; }
   function loadScenarioPref() {
@@ -5217,7 +5259,7 @@
     ui.recordedGameId = ui.gameId;
     const rec = buildGameRecord(st, ui.difficulty, hotseat() ? 'hotseat' : 'ai');   // 난이도 = 프로필 id
     const base = rec.mode === 'ai' ? rec.difficulty : 'hotseat';   // 누적 묶음: AI 는 난이도별, 2인은 따로
-    const group = rec.scenarioId === DEFAULT_SCENARIO_ID ? base : `${rec.scenarioId}:${base}`;   // 춘천은 예전 묶음 이름 그대로
+    const group = rec.scenarioId === DEFAULT_SCENARIO_ID ? base : `${rec.scenarioId}:${base}`;   // 기본 시나리오는 예전 묶음 이름 그대로
     const all = loadGameRecords();
     (all[group] = all[group] || []).push(rec);
     try { localStorage.setItem(RECORD_KEY, JSON.stringify(all)); } catch (e) { /* 저장 불가 환경 */ }
@@ -5391,7 +5433,8 @@
     const big = W >= L.wideMinW && W / H >= L.wideMinAspect;
     // PC 배치: 지도(정사각형) + 오른쪽 패널(고정 폭). 칸이 P.cellMin 보다 작아지면 휴대폰 가로 배치로
     const pw = W < P.smallBelowW ? P.panelWSmall : P.panelW;
-    const pcAvailW = W - 2 * P.margin - pw - P.gap, pcAvailH = H - P.margin - P.marginTop - P.barH;   // 위: 작은 여백 + 상태 줄, 아래: 여백
+    const dock = !!ui.sideMin && ui.screen === 'game';   // 패널 접기: 지도가 폭 전체를 쓰고 필수 버튼만 떠 있음 (배치 화면은 트레이가 필요해 접지 않음)
+    const pcAvailW = W - 2 * P.margin - (dock ? 0 : pw + P.gap), pcAvailH = H - P.margin - P.marginTop - (dock ? 0 : P.barH);   // 위: 작은 여백 + 상태 줄 (접으면 줄이 지도 위에 겹침), 아래: 여백
     const pc = big && Math.floor((Math.min(pcAvailW, pcAvailH) - L.lblWide - L.frameBorder) / N) >= P.cellMin;
     const compact = (!big && W / H >= L.wideMinAspect && H < L.compactMaxH) || (big && !pc);
     const wide = big || compact;   // compact 는 넓은 화면 배치를 작은 크기로
@@ -5407,6 +5450,8 @@
     app.classList.toggle('oblique', VIEW.squash < 1);
     app.classList.toggle('compact', compact);
     app.classList.toggle('pc', pc);
+    app.classList.toggle('side-min', pc && dock);
+    $('#btn-side').setAttribute('aria-pressed', String(pc && dock));   // 눌림 = 패널이 접힌 상태
     document.body.classList.toggle('pc', pc);
     const root = document.documentElement.style;
     const sw = pc ? pw : sideWidth(W);
@@ -5481,6 +5526,7 @@
   }
   function toggleDrawer() {
     if (ui.screen !== 'game' && ui.screen !== 'deploy') return;
+    if (ui.pc && ui.sideMin && ui.screen === 'game') { setSideMin(false); return; }   // 패널을 접은 상태: L = 패널(로그)을 펴기
     if (ui.pc) { setLogFold(!ui.logFold); return; }   // PC: 패널의 로그는 늘 있음, 접기/펴기만
     setDrawer(!ui.drawerOpen, ui.drawerOpen);
   }
@@ -5495,6 +5541,18 @@
     try { localStorage.setItem(LOG_FOLD_KEY, ui.logFold ? '1' : '0'); } catch (e) { /* 저장 불가 환경 */ }
     if (!ui.logFold) { const log = $('#log'); log.scrollTop = log.scrollHeight; }
   }
+  /** PC 오른쪽 패널 접기/펴기 (보기 설정: 이 브라우저에만 기억). 접으면 지도가 넓어지고 턴 종료·범례·설정만 떠 있음 */
+  const SIDE_MIN_KEY = 'chuncheon1950.sideMin';
+  function setSideMin(min) {
+    ui.sideMin = !!min;
+    try { localStorage.setItem(SIDE_MIN_KEY, ui.sideMin ? '1' : '0'); } catch (e) { /* 저장 불가 환경 */ }
+    closePop(false);
+    fitLayout();
+  }
+  $('#btn-side').onclick = () => setSideMin(!ui.sideMin);
+  // 접은 상태: 정찰 버튼을 턴 종료 버튼과 같은 너비로 (확인 문구로 턴 종료 폭이 바뀌어도 따라감)
+  if (window.ResizeObserver) new ResizeObserver(() => { const w = $('#btn-end-turn').offsetWidth; if (w) document.documentElement.style.setProperty('--end-w', w + 'px'); }).observe($('#btn-end-turn'));
+  { let v = false; try { v = localStorage.getItem(SIDE_MIN_KEY) === '1'; } catch (e) { /* 저장 불가 환경 */ } ui.sideMin = v; }
   $('#log-fold').onclick = () => setLogFold(!ui.logFold);
   $('#log-title').addEventListener('click', () => { if (ui.pc) setLogFold(!ui.logFold); });
   { let v = false; try { v = localStorage.getItem(LOG_FOLD_KEY) === '1'; } catch (e) { /* 저장 불가 환경 */ } setLogFold(v); }
@@ -5800,7 +5858,7 @@
   function renderFireSettings() {
     const box = $('#fire-rows');
     const items = fireItems();
-    box.hidden = !items.length;   // 간접 화력 설정이 없는 시나리오(춘천)에서는 숨김
+    box.hidden = !items.length;   // 간접 화력 설정이 없는 시나리오에서는 숨김
     if (!items.length) { box.innerHTML = ''; return; }
     if (!ui.fire || items.some((it) => !ui.fire[it.type] || ui.fire[it.type][it.key] == null)) loadFirePref();
     const rows = items.map((it) => {
@@ -5852,6 +5910,7 @@
   $('#btn-wait').onclick = () => {
     if (!playerCanAct() || !ui.selectedId) return;
     if (ui.tut) { tutBlocked(); return; }   // 튜토리얼: 행동 끝내기는 단계 입력이 아님
+    ui.undo = null;
     finishUnit(ui.state, ui.selectedId);
     Online.local('finish', ui.state, { id: ui.selectedId });
     ui.selectedId = null;
@@ -5859,6 +5918,7 @@
     closePop(false);
     render();
   };
+  $('#btn-undo').onclick = undoMove;
   $('#btn-deselect').onclick = () => { ui.selectedId = null; hideTip(); closePop(false); render(); };
   $('#btn-restart').onclick = () => { closePop(false); if (ui.tut) loadTutStep(ui.tut.k); else newGame(); };
   $('#btn-rules-game').onclick = openRulesInGame;
@@ -5955,8 +6015,10 @@
     if (ui.screen !== 'game' && ui.screen !== 'deploy') return;
     const tag = (e.target && e.target.tagName || '').toLowerCase();
     const typing = tag === 'input' || tag === 'select' || tag === 'textarea';
+    if (!typing && e.code === 'KeyZ' && !e.altKey && !e.shiftKey) { e.preventDefault(); undoMove(); return; }   // Z 또는 Ctrl+Z
     if (!typing && !e.ctrlKey && !e.metaKey && !e.altKey) {
       if (e.code === 'KeyL') { e.preventDefault(); toggleDrawer(); return; }   // 한글 입력 상태에서도 같은 키
+      if (e.code === 'KeyP' && ui.pc) { e.preventDefault(); setSideMin(!ui.sideMin); return; }
       if (e.key === '?' || (e.code === 'Slash' && e.shiftKey)) { e.preventDefault(); togglePop('legend'); return; }
       if (e.key === '+' || e.key === '=') { e.preventDefault(); zoomBy(ZOOM.step); return; }   // 지도 확대/축소/전체 보기
       if (e.key === '-' || e.key === '_') { e.preventDefault(); zoomBy(1 / ZOOM.step); return; }
@@ -5975,7 +6037,7 @@
   window.addEventListener('orientationchange', onResize);
 
   registerSavedCustomMaps(getLS);   // 저장한 내 맵을 시나리오 목록에 (js/custom-map.js)
-  loadScenario(loadScenarioPref());   // 지난번에 고른 시나리오 (기본 춘천)
+  loadScenario(loadScenarioPref());   // 지난번에 고른 시나리오 (기본 호스토멜)
   PLAYER = GAME_CONFIG.PLAYER_SIDE;
   AI_SIDE = enemyOf(PLAYER);
   ui.logs = emptyLogs();

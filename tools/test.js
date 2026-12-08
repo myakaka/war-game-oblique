@@ -407,16 +407,6 @@ function firesState(id = 'hostomel') {
 const put = (st, u) => { st.units.push({ moved: false, acted: false, hp: C().MAX_HP, ...u }); return st.units[st.units.length - 1]; };
 const clearAround = (st, keep) => { st.units = st.units.filter((u) => keep.includes(u.id)); };
 
-test('fires: 춘천에는 간접 화력 설정이 없고 포병 사거리·쿨다운이 v6 그대로', () => {
-  const st = firesState('chuncheon');
-  assert.equal(C().FIRES, null);
-  const a = st.units.find((u) => u.type === 'artillery' && u.side === st.turn);
-  const R = E.fireRange(st, a.side, 'artillery');
-  assert.equal(JSON.stringify(R), JSON.stringify({ min: C().UNIT_TYPES.artillery.rangeMin, max: C().UNIT_TYPES.artillery.rangeMax }));
-  assert.equal(E.fireCooldown(st, a), 0);
-  assert.ok(E.blindFireAllowed(st, a.side), 'v6: 포병은 사거리 안 모든 칸 (안개 속 포함)');
-});
-
 test('fires: 안개 속 칸 사격 가능, 시야 밖 감점은 진영 시야 기준 (쏘는 유닛이 못 봐도 아군이 보면 감점 없음)', () => {
   const st = firesState();
   const side = st.turn, F = C().FIRES;
@@ -601,8 +591,8 @@ test('대칭 검사: 기본 데이터는 통과, 지형·거점·배치·증원�
   // validateScenario 경로로도 오류가 나옴
   const s = SYM(); row(s, 3, 9, '.');
   assert.ok(E.validateScenario(s).length > 0);
-  // 춘천·호스토멜은 symmetric 이 없어 검사하지 않음
-  for (const id of ['chuncheon', 'hostomel']) assert.ok(!E.SCENARIOS.find((x) => x.id === id).symmetric);
+  // 호스토멜은 symmetric 이 없어 검사하지 않음
+  for (const id of ['hostomel']) assert.ok(!E.SCENARIOS.find((x) => x.id === id).symmetric);
 });
 
 test('대칭 시나리오: 선공 firstMover, 직접 배치 구역(양쪽 끝 4행), 양쪽 병종 수 같음·회전 배치, 기존 시나리오 배치 구역은 그대로', () => {
@@ -618,8 +608,6 @@ test('대칭 시나리오: 선공 firstMover, 직접 배치 구역(양쪽 끝 4�
     const m = st.units.find((x) => x.side !== u.side && x.r === 15 - u.r && x.c === 15 - u.c);
     assert.ok(m && m.type === u.type, `${u.id} (${u.r},${u.c})`);
   }
-  E.loadScenario('chuncheon');
-  assert.deepEqual(Object.keys(C().DEPLOY_ZONES).sort(), ['north', 'south']);
   E.loadScenario('hostomel');
   assert.deepEqual(Object.keys(C().DEPLOY_ZONES), ['def']);
 });
@@ -859,7 +847,7 @@ test('점수는 게임 상태에 저장: 직렬화·복원 뒤 같은 시드로 
   play(b, rb.rng, rb.diceRng, 30);
   assert.equal(JSON.stringify(b), JSON.stringify(a));
   // 다른 시나리오 상태에는 점수 필드가 없음
-  for (const id of ['chuncheon', 'hostomel']) { const st = fresh(id); assert.ok(!('score' in st) && !('scoreLog' in st), id); assert.equal(C().OBJECTIVE_POINTS, null); }
+  for (const id of ['hostomel']) { const st = fresh(id); assert.ok(!('score' in st) && !('scoreLog' in st), id); assert.equal(C().OBJECTIVE_POINTS, null); }
   E.loadScenario('symmetric');
 });
 
@@ -1006,7 +994,7 @@ test('대칭 AI: 같은 시드면 모든 행동이 같고(새 AI·기존 AI·tur
   }
   const r = E.simulateGames(3, { scenario: 'symmetric', quiet: true, ru: 'turtle', ua: 'normal' });
   assert.equal(r.errors, 0);
-  for (const id of ['chuncheon', 'hostomel']) {
+  for (const id of ['hostomel']) {
     const st = fresh(id);
     E.startTurn(st);
     const { rng, diceRng } = seeded(5);
@@ -1638,7 +1626,7 @@ test('소리 난수·데이터: Math.random 을 쓰지 않고 시드 결과가 �
 const HIT = () => 0, MISS = () => 0.1;   // 주사위 규칙: 눈 0 은 항상 성공, 눈 1 은 필요한 숫자가 2 이상이면 실패
 const evOf = (ev, type) => [...ev].filter((e) => e.type === type);   // vm 안 배열 → 일반 배열
 const pos = (u) => `${u.r},${u.c}`;
-const RT_SCENS = ['symmetric', 'hostomel', 'chuncheon', 'vuhledar'];
+const RT_SCENS = ['symmetric', 'hostomel', 'vuhledar'];
 
 /** 대칭 전장 시험 상태 (AI 시험이 씀): 어느 쪽도 전멸하지 않도록 구석에 보병 한 명씩 */
 function rtState(turn = 'ru') {
@@ -1886,8 +1874,8 @@ test('후퇴: 거점이 비면 점유가 즉시 갱신됨 (대칭 전장)', () =
   assert.equal(evOf(ev2, 'objectiveLost').length, 1);
 });
 
-test('후퇴·제압 (춘천): 포병이 있어 포병 주변 후퇴와 제압도 일어남. 호스토멜: 박격포와 포병 모두', () => {
-  for (const sid of ['hostomel', 'chuncheon']) {
+test('후퇴·제압 (호스토멜): 박격포와 포병 모두 있어 주변 후퇴와 제압도 일어남', () => {
+  for (const sid of ['hostomel']) {
     E.loadScenario(sid);
     const has = (ty) => C().ROUND_ORDER.some((s) => C().DEPLOYMENT[s].some((d) => d.type === ty) || C().REINFORCEMENTS.some((g) => g.side === s && g.type === ty));
     assert.ok(has('artillery'), `${sid} 포병`);
@@ -2073,7 +2061,7 @@ const oldCtx = (st, side, level = 'normal') => {
 };
 const oldGain = (G, ctx, a, t, p = 1) => { G.ctx = ctx; G.a = a; G.t = t; G.p = p; return run('retreatGain(__g.st, __g.ctx, GAME_CONFIG.AI.WEIGHTS, __g.a, __g.a, __g.t, __g.p)'); };
 
-for (const sid of ['hostomel', 'chuncheon', 'vuhledar']) {
+for (const sid of ['hostomel', 'vuhledar']) {
   test(`[${sid}] AI 후퇴: 물러날 곳이 없는 적을 칠 때 점수가 높고, 기존 사격 점수에 공통 모듈이 더해짐`, () => {
     const g = gState(sid), { st, loc, A, B } = g;
     const a1 = put(st, { id: g.id(A, 1), side: A, type: 'infantry', r: loc.n - 2, c: loc.edge.c });
@@ -2245,7 +2233,7 @@ test('우글레다르: 승리 조건 — 공격 점유 승리(라운드 끝 확�
 test('우글레다르: 그림 데이터는 이 시나리오에만 (다른 시나리오의 art 는 그대로), 그림 파일이 모두 있음', () => {
   const art = VUH().art;
   assert.equal(art.terrain.city, 'assets/vuhledar/ruined-town.webp');
-  for (const id of ['chuncheon', 'hostomel', 'symmetric']) {
+  for (const id of ['hostomel', 'symmetric']) {
     const a = E.SCENARIOS.find((s) => s.id === id).art;
     if (!a) continue;
     assert.ok(!a.dryField && !a.fields && !a.decor && !a.flipFacing, `${id} 에 새 장식 필드가 없음`);
@@ -2421,7 +2409,7 @@ test('[편성] 편성 기본이면 simulateGames 결과가 같음 (setDraft 를 
   E.setDraft({ ua: PRESET('armor') }); E.setDraft(null);
   const after = JSON.stringify(E.simulateGames(4, { seed: 777 }));
   assert.equal(withEmpty, plain); assert.equal(after, plain);
-  for (const id of ['chuncheon', 'hostomel', 'vuhledar']) { E.loadScenario(id); assert.equal(C().DEPLOYMENT, C().DEPLOYMENT_BASE); assert.equal(C().DRAFT_ACTIVE, false); }
+  for (const id of ['hostomel', 'vuhledar']) { E.loadScenario(id); assert.equal(C().DEPLOYMENT, C().DEPLOYMENT_BASE); assert.equal(C().DRAFT_ACTIVE, false); }
 });
 
 test('[편성] AI 편성: 쉬움 = balanced 만, 보통·어려움 = 시드로 무작위, 같은 시드면 같은 편성, Math.random 안 씀', () => {
@@ -2515,9 +2503,9 @@ test('[편성] 문구: ko/en 모두에 있고, 엔진·시나리오 파일에 �
 });
 
 /* ---------------- 데모 2 (규칙 세트 dice): js/combat.js ---------------- */
-// 사격 시험용 판: 춘천 지도 위에 유닛을 직접 놓는다. spec = [id, side(역할 순서 0/1), type, r, c]
+// 사격 시험용 판: 호스토멜 지도 위에 유닛을 직접 놓는다. spec = [id, side(역할 순서 0/1), type, r, c]
 function diceBoard(spec) {
-  E.loadScenario('chuncheon');
+  E.loadScenario('hostomel');
   const st = E.createInitialState();
   const sides = C().ROUND_ORDER;
   st.units = spec.map(([id, k, type, r, c]) => ({ id, side: sides[k], type, r, c, hp: C().MAX_HP, moved: false, acted: false }));
@@ -2529,7 +2517,7 @@ function diceBoard(spec) {
 const targetsOf = (st, id) => E.getAttackableTiles(st, id).map((p) => `${p.r},${p.c}`).sort();
 /** 일직선으로 놓기 좋은 평지 가로 구간 (r, c): c..c+6 이 모두 평지 */
 function plainRun() {
-  E.loadScenario('chuncheon');
+  E.loadScenario('hostomel');
   const M = C().MAP;
   for (let r = 1; r < M.length - 1; r++) for (let c = 0; c + 6 < M.length; c++) {
     if ([...Array(7).keys()].every((k) => M[r][c + k] === '.')) return { r, c };
@@ -2589,7 +2577,7 @@ const chanceOf = (spec, att, d, hp = {}) => {   // att(공격 병종)가 평지 
 };
 
 test('[데모2] 수치 표: 모든 병종에 값이 있고 검사 통과, 빠진 값·잘못된 값은 오류로 알려 줌', () => {
-  E.loadScenario('chuncheon');
+  E.loadScenario('hostomel');
   jsonEq(E.diceStatsErrors(), []);
   for (const k of Object.keys(C().UNIT_TYPES)) assert.ok(DS()[k] && Number.isInteger(DS()[k].defense), k);
   // 표의 값 그대로 (사용자가 정한 수치)
@@ -2736,14 +2724,14 @@ test('[데모2·간접] 시야 밖 조준 = 맹사격 +blindPenalty (범위 안 
   for (const x of d.area) assert.equal(x.need, x.def + x.terrain + 2 + GAME().DICE_RULES.blindPenalty, '거리 3 → +2, 맹사격 +blindPenalty');
 });
 
-test('[데모2·간접] 한 세트 굴림: 범위 안 유닛이 같은 눈으로 각자 N 비교 (눈 {3,8}: N=7 명중, N=9 빗나감), 빗나간 유닛은 피해·후퇴 없음', () => {
+test('[데모2·간접] 한 세트 굴림: 범위 안 유닛이 같은 눈으로 각자 N 비교 (눈 {3,7}: N=7 명중, N=8 빗나감), 빗나간 유닛은 피해·후퇴 없음', () => {
   const { r, c } = plainRun();
   const spec1 = [['S1', 0, 'artillery', r, c], ['N1', 1, 'infantry', r, c + 3], ['N2', 1, 'armor', r, c + 2], ['SP', 0, 'recon', r - 1, c]];
   boardWithTerrain(spec1, r, c + 2, 'f', (st) => {
-    const ev = E.resolveAttack(st, 'S1', { r, c: c + 3 }, seqRng([3, 8, 1]));
+    const ev = E.resolveAttack(st, 'S1', { r, c: c + 3 }, seqRng([3, 7, 1]));
     const roll = ev.find((e) => e.type === 'diceRoll');
-    jsonEq(roll.rolls, [3, 8, 1]); assert.equal(roll.diceCount, 3); assert.equal(roll.rule, 'dice');
-    jsonEq(ev.filter((e) => e.type === 'diceUnit').map((e) => [e.unitId, e.need, e.hit]), [['N1', 7, true], ['N2', 9, false]]);
+    jsonEq(roll.rolls, [3, 7, 1]); assert.equal(roll.diceCount, 3); assert.equal(roll.rule, 'dice');
+    jsonEq(ev.filter((e) => e.type === 'diceUnit').map((e) => [e.unitId, e.need, e.hit]), [['N1', 7, true], ['N2', 8, false]]);
     assert.ok(ev.some((e) => e.type === 'damage' && e.unitId === 'N1'));
     assert.ok(ev.some((e) => e.type === 'suppressed' && e.unitId === 'N1'), '중심 유닛이 명중해야 제압');
     assert.ok(!ev.some((e) => e.unitId === 'N2' && ['splashDamage', 'retreat', 'suppressed', 'damage'].includes(e.type)), '빗나간 유닛은 아무 일 없음');
@@ -2757,7 +2745,7 @@ test('[데모2·간접] 중심이 빗나가도 이웃이 명중하면 피해와 
   const { r, c } = plainRun();
   const spec2 = [['S1', 0, 'artillery', r, c], ['N1', 1, 'armor', r, c + 3], ['N2', 1, 'infantry', r, c + 4], ['S2', 0, 'infantry', r, c + 2], ['SP', 0, 'recon', r - 1, c]];
   boardWithTerrain(spec2, r, c + 3, 'f', (st) => {
-    const ev = E.resolveAttack(st, 'S1', { r, c: c + 3 }, seqRng([8, 1, 1]));
+    const ev = E.resolveAttack(st, 'S1', { r, c: c + 3 }, seqRng([7, 1, 1]));
     assert.ok(!ev.some((e) => e.unitId === 'N1' && ['damage', 'suppressed', 'retreat'].includes(e.type)), '중심 빗나감');
     assert.ok(ev.some((e) => e.type === 'splashDamage' && e.unitId === 'N2'));
     assert.ok(ev.some((e) => e.type === 'retreat' && e.unitId === 'N2'), '이웃 명중 → 후퇴');
@@ -2901,7 +2889,7 @@ test('[주사위연출] 연출은 엔진·AI·시뮬레이션 경로에서 쓰�
     assert.ok(!/diceFx|DICE_FX/.test(fs.readFileSync(path.join(ROOT, f), 'utf8')), `${f} 에서 연출을 부르지 않음`);
   }
   // 같은 시드의 시뮬레이션은 연출 코드가 로드돼 있어도 같은 결과 (난수 호출 순서가 같음)
-  const a = E.simulateGames(2, { scenario: 'chuncheon', quiet: true }), b = E.simulateGames(2, { scenario: 'chuncheon', quiet: true });
+  const a = E.simulateGames(2, { scenario: 'hostomel', quiet: true }), b = E.simulateGames(2, { scenario: 'hostomel', quiet: true });
   assert.equal(JSON.stringify(a), JSON.stringify(b));
   assert.equal(E.diceFxDeco(5) === E.diceFxDeco(5), true, '장식용 숫자는 게임 난수를 쓰지 않는 해시');
   // 소리 이름이 audio 데이터에 있고 파일이 없어도 됨(빈 목록)

@@ -130,4 +130,4 @@ const TERRAIN_TYPES = {
  *   aiProfiles     시작 화면 난이도 목록 (TACTIC_PROFILES id 배열, 생략 = 전체). 화면 표시만, AI 판단에는 쓰지 않음
  */
 const SCENARIOS = [];
-const DEFAULT_SCENARIO_ID = 'chuncheon';
+const DEFAULT_SCENARIO_ID = 'hostomel';

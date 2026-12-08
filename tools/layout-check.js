@@ -9,7 +9,7 @@ const R = `window.R=()=>{const ids=['#app','#hud','#hud-r1','#hud-r2','#stage','
 const views = [[360, 640, true], [390, 844, true], [740, 360, true], [880, 1000, false]];
 const steps = [];
 for (const [w, h, mobile] of views) {
-  for (const scen of ['chuncheon', 'symmetric']) {
+  for (const scen of ['hostomel', 'symmetric']) {
     const tag = `${w}x${h}-${scen}`;
     steps.push({ w, h, mobile, nav: 'index.html' });
     steps.push({ js: `localStorage.clear(); localStorage.setItem('scenarioId','${scen}'); localStorage.setItem('chuncheon1950.tutorial','{"seen":1}'); localStorage.setItem('lang','ko'); localStorage.setItem('chuncheon1950.theme','basic'); location.reload();`, sleep: 2200 });
