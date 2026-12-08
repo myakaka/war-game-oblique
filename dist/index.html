@@ -17091,9 +17091,12 @@ const Online = (() => {
     const big = W >= L.wideMinW && W / H >= L.wideMinAspect;
     // PC 배치: 지도(정사각형) + 오른쪽 패널(고정 폭). 칸이 P.cellMin 보다 작아지면 휴대폰 가로 배치로
     const pw = W < P.smallBelowW ? P.panelWSmall : P.panelW;
-    const dock = !!ui.sideMin && ui.screen === 'game';   // 패널 접기: 지도가 폭 전체를 쓰고 필수 버튼만 떠 있음 (배치 화면은 트레이가 필요해 접지 않음)
+    const inGame = ui.screen === 'game';
+    const fitsPc = (d) => big && Math.floor((Math.min(W - 2 * P.margin - (d ? 0 : pw + P.gap), H - P.margin - P.marginTop - (d ? 0 : P.barH)) - L.lblWide - L.frameBorder) / N) >= P.cellMin;
+    // 패널 접기: 지도가 폭 전체를 쓰고 필수 버튼만 떠 있음 (배치 화면은 트레이가 필요해 접지 않음). 펼치면 칸이 모자라고 접으면 충분한 화면(아이패드 가로 등)은 자동으로 접음
+    const dock = inGame && (!!ui.sideMin || (!fitsPc(false) && fitsPc(true)));
+    const pc = fitsPc(dock);
     const pcAvailW = W - 2 * P.margin - (dock ? 0 : pw + P.gap), pcAvailH = H - P.margin - P.marginTop - (dock ? 0 : P.barH);   // 위: 작은 여백 + 상태 줄 (접으면 줄이 지도 위에 겹침), 아래: 여백
-    const pc = big && Math.floor((Math.min(pcAvailW, pcAvailH) - L.lblWide - L.frameBorder) / N) >= P.cellMin;
     const compact = (!big && W / H >= L.wideMinAspect && H < L.compactMaxH) || (big && !pc);
     const wide = big || compact;   // compact 는 넓은 화면 배치를 작은 크기로
     const changed = wide !== ui.wide || compact !== ui.compact || pc !== ui.pc;
