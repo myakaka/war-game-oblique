@@ -56,6 +56,7 @@ const CMDS = {
   attack: (d) => { const target = pos(d.target); return isStr(d.id, 12, ID_RE) && target ? { id: d.id, target } : null; },
   scout: (d) => { const center = pos(d.center); return isStr(d.id, 12, ID_RE) && center ? { id: d.id, center } : null; },
   finish: (d) => (isStr(d.id, 12, ID_RE) ? { id: d.id } : null),
+  undo: () => ({}),      // 직전 이동 되돌리기 (보낸 쪽이 이동 직후에만 보냄. 받는 쪽 적용은 js/online.js applyTurn)
   endTurn: () => ({}),
   sync: (d) => (isStr(d.hash, 64, /^[0-9a-f]+$/) && isInt(d.round, 0, 9999) ? { hash: d.hash, round: d.round } : null),   // 상태 해시 비교용 (선택)
   text: (d) => (typeof d.text === 'string' && d.text.length >= 1 && d.text.length <= 200 ? { text: d.text } : null),         // 테스트 페이지용

@@ -36,6 +36,7 @@ const Online = (() => {
     const actions = [];
     let cur = null;
     const close = () => { if (cur) { cur.snapshot = cloneState(st); actions.push(cur); cur = null; } };
+    let mark = null;   // 직전 이동을 되돌릴 자리: 이동 직전 상태와 그때까지의 행동 수 (undo 명령이 오면 이 시점으로 복원)
     const open = (id) => {
       if (cur && cur.unitId !== id) close();
       if (!cur) {
@@ -49,22 +50,34 @@ const Online = (() => {
       if (st.winner) break;
       if (c.type === 'move') {
         const a = open(c.id);
+        mark = { id: c.id, snap: cloneState(st), actionsLen: actions.length, a };
         a.events.push(...moveUnit(st, c.id, c.dest));
         a.moveSnapshot = cloneState(st);
         const u = getUnit(st, c.id);
         if (u) a.to = { r: u.r, c: u.c };
+      } else if (c.type === 'undo') {
+        // 보낸 쪽이 직전 이동을 되돌림: 상태를 이동 직전으로 복원하고 그 이동이 만든 행동은 없던 일로 (재생에도 나오지 않음)
+        if (!mark) throw new Error('online: nothing to undo');
+        for (const k of Object.keys(st)) delete st[k];
+        Object.assign(st, cloneState(mark.snap));
+        if (cur === mark.a) cur = null;
+        actions.length = mark.actionsLen;
+        mark = null;
       } else if (c.type === 'attack') {
+        mark = null;
         const a = open(c.id);
         a.events.push(...resolveAttack(st, c.id, c.target, rng));
         a.target = { r: c.target.r, c: c.target.c };
         close();   // 공격하면 그 유닛의 행동은 끝
       } else if (c.type === 'scout') {
+        mark = null;
         const a = open(c.id);
         a.events.push(...scoutArea(st, c.id, c.center));
         close();
       } else if (c.type === 'finish') {
         const u = getUnit(st, c.id);
         if (!u || u.side !== st.turn) throw new Error('online: not a unit of the side to move');
+        if (mark && mark.id !== c.id) mark = null;   // 이동 직후 자동 대기(같은 유닛)만 되돌릴 자리를 유지
         finishUnit(st, c.id);
         if (cur && cur.unitId === c.id) close();
       }
@@ -287,6 +300,7 @@ const Online = (() => {
     } else if (kind === 'attack') sendCmd({ type: 'attack', id: a.id, target: { r: a.target.r, c: a.target.c } });
     else if (kind === 'scout') sendCmd({ type: 'scout', id: a.id, center: { r: a.center.r, c: a.center.c } });
     else if (kind === 'finish') sendCmd({ type: 'finish', id: a.id });
+    else if (kind === 'undo') sendCmd({ type: 'undo' });
     if (kind !== 'endTurn' && st.winner) { sendCmd({ type: 'sync', hash: stateHash(st), round: st.round }); sendCmd({ type: 'endTurn' }); }   // 판이 끝났음을 알림
   };
   /** 턴 종료 직전 호출: 지문(sync)과 endTurn 을 보냄 */

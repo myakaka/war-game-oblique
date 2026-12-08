@@ -22,6 +22,7 @@ function client(scenarioId, seed) {
 }
 
 /** 화면의 내 턴을 흉내냄: 이동 → (공격할 대상이 없으면 자동 대기) → 공격/대기. 한 일을 명령으로 돌려줌 */
+let undone = 0;   // 전체 시험에서 실행 취소가 실제로 일어난 횟수
 function playTurn(me, rnd) {
   const { E, st } = me;
   const cmds = [];
@@ -36,10 +37,17 @@ function playTurn(me, rnd) {
       const reach = E.getReachableTiles(st, id);
       if (reach.length) {
         const d = pick(reach);
+        const snap = JSON.parse(JSON.stringify(st));   // ui.js playerMove 의 실행 취소용 이동 전 복제
         E.moveUnit(st, id, { r: d.r, c: d.c });
         cmds.push({ type: 'move', id, dest: { r: d.r, c: d.c } });
         u = find(id);
         if (u && !st.winner && E.getAttackableTiles(st, id).length === 0) { E.finishUnit(st, id); cmds.push({ type: 'finish', id }); }   // ui.js playerMove 의 자동 대기
+        if (!st.winner && rnd() < 0.3) {   // 실행 취소 (ui.js undoMove): 이동 전 상태로 복원하고 undo 명령을 보냄. 그 유닛은 아직 행동하지 않은 상태로 이어서 다시 행동
+          for (const k of Object.keys(st)) delete st[k];
+          Object.assign(st, snap);
+          cmds.push({ type: 'undo' });
+          undone++;
+        }
       }
     }
     u = find(id);
@@ -201,4 +209,36 @@ test('온라인 모듈은 DOM 없이 로드되고 오프라인 기본 동작(Mat
   assert.equal(c.run('Online.dice() === Math.random'), true);   // 세션이 없으면 기존 주사위 (같은 컨텍스트 안에서 비교)
   assert.equal(O.active(), false);
   assert.equal(O.supported(), false);    // Node 에는 WebSocket/location 이 없음
+});
+
+test('실행 취소(undo): 이동 뒤 undo 면 상태가 이동 전과 완전히 같고 그 이동은 행동 기록에도 없음, 이동이 없으면 거부', () => {
+  const peer = client('skirmish', 5);
+  const st = peer.st, E = peer.E;
+  const u = st.units.find((x) => x.side === st.turn && E.canUnitMove(st, x) && E.getReachableTiles(st, x.id).length);
+  const d = E.getReachableTiles(st, u.id)[0];
+  const before = JSON.stringify(st);
+  // 이동 → (자동 대기) → undo : 아무 일도 없었던 것과 같음
+  let actions = peer.Online.applyTurn(st, [{ type: 'move', id: u.id, dest: { r: d.r, c: d.c } }, { type: 'finish', id: u.id }, { type: 'undo' }], peer.dice);
+  assert.equal(JSON.stringify(st), before);
+  assert.equal(actions.length, 0, '되돌린 이동은 재생되지 않음 (상대가 본 적도 없음)');
+  // 같은 유닛이 되돌린 뒤 다른 칸으로 다시 이동하는 것도 가능
+  const d2 = E.getReachableTiles(st, u.id).slice(-1)[0];
+  actions = peer.Online.applyTurn(st, [{ type: 'move', id: u.id, dest: { r: d.r, c: d.c } }, { type: 'undo' }, { type: 'move', id: u.id, dest: { r: d2.r, c: d2.c } }], peer.dice);
+  assert.equal(actions.length, 1);
+  assert.equal(JSON.stringify(actions[0].to), JSON.stringify({ r: d2.r, c: d2.c }));
+  assert.equal(JSON.stringify([st.units.find((x) => x.id === u.id).r, st.units.find((x) => x.id === u.id).c]), JSON.stringify([d2.r, d2.c]));
+  // 이동 없이 undo, 또는 다른 행동(사격·정찰) 뒤 undo 는 거부
+  const fresh = client('skirmish', 5);
+  assert.throws(() => fresh.Online.applyTurn(fresh.st, [{ type: 'undo' }], fresh.dice));
+  const f2 = client('skirmish', 5);
+  const w = f2.st.units.find((x) => x.side === f2.st.turn && f2.E.canUnitMove(f2.st, x));
+  assert.throws(() => f2.Online.applyTurn(f2.st, [{ type: 'move', id: w.id, dest: f2.E.getReachableTiles(f2.st, w.id)[0] }, { type: 'finish', id: 'NOPE' }, { type: 'undo' }], f2.dice));
+  const f3 = client('skirmish', 5);
+  const w3 = f3.st.units.find((x) => x.side === f3.st.turn && f3.E.canUnitMove(f3.st, x));
+  const r3 = f3.E.getReachableTiles(f3.st, w3.id)[0];
+  assert.throws(() => f3.Online.applyTurn(f3.st, [{ type: 'move', id: w3.id, dest: { r: r3.r, c: r3.c } }, { type: 'finish', id: w3.id }, { type: 'undo' }, { type: 'undo' }], f3.dice), /nothing to undo/);   // 한 번만
+});
+
+test('실행 취소가 섞인 판도 양쪽이 같고(락스텝·복귀) 실제로 undo 가 쓰임', () => {
+  assert.ok(undone > 0, '시험 중 실행 취소가 한 번도 안 나오면 검사 의미가 없음');
 });

@@ -2926,7 +2926,7 @@
   /** 직전 이동을 되돌릴 수 있는가 (그 뒤 사격·정찰·대기·턴 종료가 없었고, 같은 판·같은 턴) */
   function canUndo() {
     const U = ui.undo;
-    if (!U || ui.online || ui.tut || !playerCanAct() || U.gameId !== ui.gameId || ui.state.turn !== U.turn) return false;
+    if (!U || ui.tut || !playerCanAct() || U.gameId !== ui.gameId || ui.state.turn !== U.turn) return false;
     const u = getUnit(ui.state, U.id);
     return !!u && samePos(u, U.to);
   }
@@ -2935,6 +2935,7 @@
     if (!canUndo()) return;
     const st = ui.state, U = ui.undo;
     ui.undo = null;
+    Online.local('undo', st, {});   // 온라인: 상대에게 이 이동을 없던 일로 하라고 알림 (상태를 복원하기 전에 보내도 됨: 명령은 그대로 전달)
     for (const k of Object.keys(st)) delete st[k];
     Object.assign(st, U.snap);
     ui.turnEvents.length = U.turnEventsLen;
@@ -2993,8 +2994,8 @@
     ui.view = st;
     logEvents(events);
     if (ui.tut) tutRecord({ kind: 'move', unit: id, at: { r: dest.r, c: dest.c } }, events);
-    // 실행 취소 기록: 매복을 만났거나 이동으로 새 적이 보이게 됐으면 남기지 않음 (본 정보를 무를 수 없음). 온라인·튜토리얼은 지원 안 함
-    if (!st.winner && !ui.online && !ui.tut && mv && !events.some((e) => e.type === 'ambush') && !revealsNewEnemy(before, st)) {
+    // 실행 취소 기록: 매복을 만났거나 이동으로 새 적이 보이게 됐으면 남기지 않음 (본 정보를 무를 수 없음). 튜토리얼은 지원 안 함 (온라인은 undo 명령으로 상대에게도 알림)
+    if (!st.winner && !ui.tut && mv && !events.some((e) => e.type === 'ambush') && !revealsNewEnemy(before, st)) {
       ui.undo = { snap: before, id, to: { ...mv.to }, turn: st.turn, gameId: ui.gameId, logLens, turnEventsLen };
     }
     if (st.winner) { render(); showResult(); return; }

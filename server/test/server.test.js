@@ -70,6 +70,13 @@ test('방 만들기 → 코드 형식 → 입장 → 양방향 릴레이', async
   a.ws.close(); b.ws.close();
 });
 
+test('실행 취소 명령(undo)은 그대로 중계, 여분 필드는 버려짐', async () => {
+  const { a, b } = await makeRoom();
+  send(a, { t: 'relay', data: { type: 'undo', evil: 'x' } });
+  assert.deepEqual((await next(b, 'relay')).data, { type: 'undo' });
+  a.ws.close(); b.ws.close();
+});
+
 test('세 번째 입장은 거부, 없는 코드와 구분되지 않음', async () => {
   const { a, b, created } = await makeRoom();
   const c = await client(); send(c, { t: 'join', code: created.code, rulesVersion: 'v1' });
