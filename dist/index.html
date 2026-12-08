@@ -859,6 +859,12 @@ body.pc #overlay.at-map .modal { width: 320px; padding: 14px 16px; }
 .atk-confirm .confirm-pct.unk { color: var(--muted); }
 .atk-confirm .sh-more { height: 30px; padding: 0 10px; font-size: 12.5px; }
 .atk-confirm .ac-detail { margin-top: 6px; }
+.dice-confirm .ac-btns { flex-wrap: nowrap; }
+.dice-confirm .ac-btns > button { white-space: nowrap; min-height: 44px; }
+.dice-confirm .ac-info { margin-left: auto; flex: 0 0 44px; width: 44px; padding: 0; border-radius: 50%; font-weight: 800; font-style: italic; font-family: Georgia, serif; }
+.dice-confirm .ac-info[aria-expanded="true"] { background: rgba(138, 160, 76, 0.28); border-color: var(--accent-2); color: #fff; }
+.dice-confirm .ac-info-body { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line); }
+.dice-confirm .ac-info-body[hidden] { display: none; }
 /* PC 패널 전투 로그 접기 */
 #app.pc .pane-head #log-title { cursor: pointer; }
 /* 패널 접기 (#app.pc.side-min): 패널 없이 지도가 폭 전체를 쓰고, 버튼(범례·설정·패널·턴 종료)만 위쪽 오른쪽 한 줄 막대.
@@ -1482,6 +1488,7 @@ const STRINGS = {
     'choice.title': '이동할까요, 사격할까요?', 'choice.line': '{unit} {from} → {pos}: 이 칸은 이동도 사격도 할 수 있습니다', 'choice.move': '이동 (M)', 'choice.fire': '사격 (F)',
     'confirm.title.attack': '공격할까요?', 'confirm.title.fire': '포격할까요?',
     'confirm.line': '아군 {unit} {from} → {what}', 'confirm.whatFog': '{pos} (시야 밖)', 'confirm.whatUnit': '{who} {pos}', 'confirm.whatEmpty': '빈 칸 {pos}',
+    'confirm.info': '설명 보기 (계산식·확률)',
     'confirm.terrain': '지형: {terrain}', 'confirm.yes.attack': '공격 (Enter)', 'confirm.yes.fire': '포격 (Enter)', 'confirm.no': '취소 (Esc)',
     'sheet.sum': '{unit} → {target} · 명중 {pct} · 피해 {dmg}', 'sheet.sumNoDmg': '{unit} → {target} · 명중 {pct}', 'sheet.fog': '시야 밖', 'sheet.empty': '빈 칸',
     'sheet.lvl.hi': '높음', 'sheet.lvl.mid': '보통', 'sheet.lvl.lo': '낮음', 'sheet.lvl.unk': '알 수 없음', 'sheet.moreChips': '+{n}개', 'sheet.ff': '아군 피해',
@@ -2046,6 +2053,7 @@ const STRINGS = {
     'choice.title': 'Move or fire?', 'choice.line': '{unit} {from} → {pos}: you can either move to or fire at this cell', 'choice.move': 'Move (M)', 'choice.fire': 'Fire (F)',
     'confirm.title.attack': 'Attack?', 'confirm.title.fire': 'Fire?',
     'confirm.line': 'Your {unit} {from} → {what}', 'confirm.whatFog': '{pos} (out of sight)', 'confirm.whatUnit': '{who} {pos}', 'confirm.whatEmpty': 'Empty tile {pos}',
+    'confirm.info': 'Show details (calculation, odds)',
     'confirm.terrain': 'Terrain: {terrain}', 'confirm.yes.attack': 'Attack (Enter)', 'confirm.yes.fire': 'Fire (Enter)', 'confirm.no': 'Cancel (Esc)',
     'sheet.sum': '{unit} → {target} · Hit {pct} · Dmg {dmg}', 'sheet.sumNoDmg': '{unit} → {target} · Hit {pct}', 'sheet.fog': 'Out of sight', 'sheet.empty': 'Empty tile',
     'sheet.lvl.hi': 'High', 'sheet.lvl.mid': 'Medium', 'sheet.lvl.lo': 'Low', 'sheet.lvl.unk': 'Unknown', 'sheet.moreChips': '+{n} more', 'sheet.ff': 'Friendly fire',
@@ -14850,16 +14858,25 @@ const Online = (() => {
       <div class="dc-calc">${esc(diceCalcLine(d))}</div>
       <div class="hint">${esc(t('dice2.p', { p: dicePctText(hc.chance) }))}</div>`;
     hideTip();
+    // 확인 창은 '공격 / 취소' 버튼만. 누가 누구를, 주사위 수·확률·방어 계산식은 오른쪽 ⓘ 를 눌렀을 때만 (안개 규칙은 body 가 그대로 지킴)
     showOverlay(`<div class="atk-confirm compact dice-confirm">
-      <h2>${esc(t(ind ? 'confirm.title.fire' : 'confirm.title.attack'))}</h2>
-      <div class="ac-line">${esc(t('confirm.line', { unit: U(sel.type), from: P(sel), what }))}</div>
-      ${body}
-      <div class="btn-row" style="margin-top:10px"><button class="primary" id="btn-atk-yes">${esc(t(ind ? 'confirm.yes.fire' : 'confirm.yes.attack'))}</button><button id="btn-atk-no">${esc(t('confirm.no'))}</button></div>
+      <div class="btn-row ac-btns"><button class="primary" id="btn-atk-yes">${esc(t(ind ? 'confirm.yes.fire' : 'confirm.yes.attack'))}</button><button id="btn-atk-no">${esc(t('confirm.no'))}</button><button class="ac-info" id="btn-atk-info" aria-expanded="false" aria-controls="ac-info-body" aria-label="${esc(t('confirm.info'))}" title="${esc(t('confirm.info'))}">i</button></div>
+      <div class="ac-info-body" id="ac-info-body" hidden>
+        <h2>${esc(t(ind ? 'confirm.title.fire' : 'confirm.title.attack'))}</h2>
+        <div class="ac-line">${esc(t('confirm.line', { unit: U(sel.type), from: P(sel), what }))}</div>
+        ${body}
+      </div>
     </div>`, () => showDiceConfirm(id, target, sel, hc, tu));
     if (ui.wide) overlayCenter();
     ui.confirm = { id, target };
     $('#btn-atk-yes').onclick = confirmAttack;
     $('#btn-atk-no').onclick = cancelAttack;
+    $('#btn-atk-info').onclick = () => {   // 설명 접기·펴기: 버튼 줄이 맨 위라 버튼 위치는 그대로, 화면 밖으로 넘칠 때만 다시 가운데로
+      const box = $('#ac-info-body'), open = box.hidden;
+      box.hidden = !open;
+      $('#btn-atk-info').setAttribute('aria-expanded', String(open));
+      if (ui.wide) { const m = $('#modal').getBoundingClientRect(); if (m.bottom > window.innerHeight - 8) overlayCenter(); }
+    };
     $('#btn-atk-yes').focus();
   }
 

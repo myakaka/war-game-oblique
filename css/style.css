@@ -851,6 +851,12 @@ body.pc #overlay.at-map .modal { width: 320px; padding: 14px 16px; }
 .atk-confirm .confirm-pct.unk { color: var(--muted); }
 .atk-confirm .sh-more { height: 30px; padding: 0 10px; font-size: 12.5px; }
 .atk-confirm .ac-detail { margin-top: 6px; }
+.dice-confirm .ac-btns { flex-wrap: nowrap; }
+.dice-confirm .ac-btns > button { white-space: nowrap; min-height: 44px; }
+.dice-confirm .ac-info { margin-left: auto; flex: 0 0 44px; width: 44px; padding: 0; border-radius: 50%; font-weight: 800; font-style: italic; font-family: Georgia, serif; }
+.dice-confirm .ac-info[aria-expanded="true"] { background: rgba(138, 160, 76, 0.28); border-color: var(--accent-2); color: #fff; }
+.dice-confirm .ac-info-body { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line); }
+.dice-confirm .ac-info-body[hidden] { display: none; }
 /* PC 패널 전투 로그 접기 */
 #app.pc .pane-head #log-title { cursor: pointer; }
 /* 패널 접기 (#app.pc.side-min): 패널 없이 지도가 폭 전체를 쓰고, 버튼(범례·설정·패널·턴 종료)만 위쪽 오른쪽 한 줄 막대.

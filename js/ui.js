@@ -3315,16 +3315,25 @@
       <div class="dc-calc">${esc(diceCalcLine(d))}</div>
       <div class="hint">${esc(t('dice2.p', { p: dicePctText(hc.chance) }))}</div>`;
     hideTip();
+    // 확인 창은 '공격 / 취소' 버튼만. 누가 누구를, 주사위 수·확률·방어 계산식은 오른쪽 ⓘ 를 눌렀을 때만 (안개 규칙은 body 가 그대로 지킴)
     showOverlay(`<div class="atk-confirm compact dice-confirm">
-      <h2>${esc(t(ind ? 'confirm.title.fire' : 'confirm.title.attack'))}</h2>
-      <div class="ac-line">${esc(t('confirm.line', { unit: U(sel.type), from: P(sel), what }))}</div>
-      ${body}
-      <div class="btn-row" style="margin-top:10px"><button class="primary" id="btn-atk-yes">${esc(t(ind ? 'confirm.yes.fire' : 'confirm.yes.attack'))}</button><button id="btn-atk-no">${esc(t('confirm.no'))}</button></div>
+      <div class="btn-row ac-btns"><button class="primary" id="btn-atk-yes">${esc(t(ind ? 'confirm.yes.fire' : 'confirm.yes.attack'))}</button><button id="btn-atk-no">${esc(t('confirm.no'))}</button><button class="ac-info" id="btn-atk-info" aria-expanded="false" aria-controls="ac-info-body" aria-label="${esc(t('confirm.info'))}" title="${esc(t('confirm.info'))}">i</button></div>
+      <div class="ac-info-body" id="ac-info-body" hidden>
+        <h2>${esc(t(ind ? 'confirm.title.fire' : 'confirm.title.attack'))}</h2>
+        <div class="ac-line">${esc(t('confirm.line', { unit: U(sel.type), from: P(sel), what }))}</div>
+        ${body}
+      </div>
     </div>`, () => showDiceConfirm(id, target, sel, hc, tu));
     if (ui.wide) overlayCenter();
     ui.confirm = { id, target };
     $('#btn-atk-yes').onclick = confirmAttack;
     $('#btn-atk-no').onclick = cancelAttack;
+    $('#btn-atk-info').onclick = () => {   // 설명 접기·펴기: 버튼 줄이 맨 위라 버튼 위치는 그대로, 화면 밖으로 넘칠 때만 다시 가운데로
+      const box = $('#ac-info-body'), open = box.hidden;
+      box.hidden = !open;
+      $('#btn-atk-info').setAttribute('aria-expanded', String(open));
+      if (ui.wide) { const m = $('#modal').getBoundingClientRect(); if (m.bottom > window.innerHeight - 8) overlayCenter(); }
+    };
     $('#btn-atk-yes').focus();
   }
 
