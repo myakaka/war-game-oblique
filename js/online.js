@@ -9,7 +9,7 @@
    - 첫 범위: 고정 배치 시나리오(배치 단계 없음). 직접 배치(deploy)·실시간 재생은 다음 범위.
    ===================================================================== */
 const Online = (() => {
-  const SCENARIOS_OK = ['skirmish'];        // 온라인으로 열어 둔 시나리오 (고정 배치)
+  const SCENARIOS_OK = ['skirmish', 'vuhledar'];   // 온라인으로 열어 둔 시나리오 (고정 배치). 방 만들기는 지금 고른 시나리오가 여기에 있으면 그것, 없으면 첫 번째
   const rulesVersion = () => String(GAME_CONFIG.RULES_VERSION);
 
   /* ---------- 순수 로직 (Node 에서도 테스트) ---------- */
@@ -441,7 +441,7 @@ const Online = (() => {
     inbox = []; retry = 0;
   }
   function doCreate() {
-    env.loadScenario(SCENARIOS_OK[0]);
+    env.loadScenario(SCENARIOS_OK.includes(GAME_CONFIG.SCENARIO_ID) ? GAME_CONFIG.SCENARIO_ID : SCENARIOS_OK[0]);
     teardown(); newSession('host'); lobby.err = null;
     connect(() => sendRaw({ t: 'create', rulesVersion: rulesVersion(), scenario: GAME_CONFIG.SCENARIO_ID }));
   }
