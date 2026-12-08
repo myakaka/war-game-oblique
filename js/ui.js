@@ -4008,9 +4008,40 @@
     // 직접 배치: 배치 구역과 시작 유닛이 있는 진영만 (예: 공중 강습으로 시작하는 진영은 배치 단계 없음)
     const canPlace = (s) => !!GAME_CONFIG.DEPLOY_ZONES[s] && GAME_CONFIG.DEPLOYMENT[s].length > 0;
     const sides = hotseat() ? GAME_CONFIG.ROUND_ORDER.filter(canPlace) : [PLAYER].filter(canPlace);
+    if (ui.online && ui.online.restored) { onlineRestoreStart(); return; }   // 새로고침 복귀: 서버 기록의 배치로 바로 판을 만듦
+    if (ui.online && !sides.length) { ui.deploy = null; onlineTryStart(); return; }   // 내 진영은 고정 배치: 필요하면 상대 배치를 기다린 뒤 시작
     if (!ui.manualDeploy || !sides.length) { ui.deploy = null; startBattle({}); return; }
     ui.deploy = { side: null, queue: sides, done: {}, placed: new Set() };
     beginDeploySide(true);
+  }
+
+  /* ---------- 온라인 시작: 양쪽 직접 배치를 모아서 같은 시작 상태를 만듦 ---------- */
+  const canPlaceSide = (s) => !!GAME_CONFIG.DEPLOY_ZONES[s] && GAME_CONFIG.DEPLOYMENT[s].length > 0;
+  /** 내 배치(필요하면)와 상대 배치(필요하면)가 모두 모이면 판 시작. 아니면 기다림 (상대 배치가 도착할 때마다 다시 불림) */
+  function onlineTryStart() {
+    const o = ui.online;
+    if (!o || o.started) return;
+    if (canPlaceSide(PLAYER) && !o.myCells) return;   // 아직 내가 배치 중
+    const peer = Online.peerDeploy();
+    if (canPlaceSide(AI_SIDE) && !peer) { Online.waitPeerDeploy(); return; }
+    const done = {};
+    if (o.myCells) done[PLAYER] = o.myCells;
+    if (canPlaceSide(AI_SIDE)) {
+      if (peer.side !== AI_SIDE || deploymentError(AI_SIDE, peer.cells)) { Online.cheat(); return; }   // 규칙에 어긋난 배치
+      done[AI_SIDE] = peer.cells;
+    }
+    o.started = true;
+    ui.busy = false;
+    hideOverlay();
+    startBattle(done);
+  }
+  /** 새로고침 복귀: 서버 기록의 진영별 배치로 판을 만듦. 배치를 마치기 전이었으면 돌아갈 수 없음 */
+  function onlineRestoreStart() {
+    const done = Online.restoredDone();
+    if (GAME_CONFIG.ROUND_ORDER.filter(canPlaceSide).some((s) => !done[s] || deploymentError(s, done[s]))) { Online.abort('online.restoreDeploy'); return; }
+    ui.deploy = null;
+    ui.online.started = true;
+    startBattle(done);
   }
 
   /** 배치가 끝난 뒤(또는 기본 배치로) 실제 게임 시작 */
@@ -4102,6 +4133,13 @@
     const list = ui.state.units.filter((u) => u.side === d.side).map((u) => ({ t: 'log.deployItem', p: { unit: U(u.type), pos: P(u) } }));
     ui.history.push(M('log.deployed', { side: S(d.side), list }, d.side));
     d.queue.shift();
+    if (ui.online) {   // 온라인: 내 배치를 상대에게 보내고 상대 배치를 기다림 (둘 다 모이면 시작)
+      ui.online.myCells = pos;
+      Online.sendDeploy(d.side, pos);
+      ui.busy = true;   // 기다리는 동안 배치 화면 잠금
+      onlineTryStart();
+      return;
+    }
     if (d.queue.length) beginDeploySide(false); else startBattle();
   }
 
@@ -6063,8 +6101,8 @@
     ui.mode = 'ai';              // 컴퓨터 상대 모드의 화면 흐름을 그대로 쓰고, 상대 턴만 원격 명령으로 채움
     ui.practice = false;
     ui.draftComps = null;
-    ui.manualDeploy = false;     // 첫 범위는 고정 배치 시나리오
-    PLAYER = p.role === 'host' ? GAME_CONFIG.PLAYER_SIDE : enemyOf(GAME_CONFIG.PLAYER_SIDE);   // 방장 = 시나리오의 플레이어 진영, 손님 = 반대
+    ui.manualDeploy = true;      // 직접 배치가 있는 시나리오는 각자 자기 진영을 배치 (서로의 배치는 deploy 명령으로)
+    PLAYER = Online.mySide(p.role, p.side);   // 방장 = 방장이 고른 진영, 손님 = 반대
     AI_SIDE = enemyOf(PLAYER);
     newGame();
     ui.online.starting = false;
@@ -6072,6 +6110,7 @@
   function leaveOnline() {
     if (!ui.online) return;
     Online.leave();
+    ui.busy = false;
     ui.manualDeploy = ui.online.savedDeploy;
     ui.online = null;
     PLAYER = GAME_CONFIG.PLAYER_SIDE;
@@ -6083,6 +6122,9 @@
     toMenu: () => showMenu('#menu-online'),
     loadScenario: (id) => { if (GAME_CONFIG.SCENARIO_ID !== id) { applyScenario(id, false); render(); } },
     scenarioName: () => t(SCENARIOS.find((x) => x.id === GAME_CONFIG.SCENARIO_ID).nameKey),
+    scenarioNameOf: (id) => t(SCENARIOS.find((x) => x.id === id).nameKey),
+    sideList: () => GAME_CONFIG.ROUND_ORDER.map((id) => ({ id, name: t(sideNameKey(id)), role: GAME_CONFIG.SIDES[id].role })),   // 방장이 고르는 진영 목록
+    peerDeployed: () => onlineTryStart(),   // 상대 배치가 도착함
     hostSettings: () => ({ act: actLimitsOf(ui.act), fire: GAME_CONFIG.FIRES ? firesOvOf(ui.fire) : undefined }),
     startGame: startOnlineGame,
     fatal: (text, ok) => {

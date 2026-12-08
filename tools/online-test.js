@@ -11,15 +11,37 @@ const loadEngine = require('./load-engine');
 const rngOf = (seed) => { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 
 /** 클라이언트 하나 = 엔진 컨텍스트 하나 */
-function client(scenarioId, seed) {
+function client(scenarioId, seed, done = null) {
   const c = loadEngine({ quiet: true });
   const E = c.E;
   E.loadScenario(scenarioId);
-  const st = E.createInitialState();
+  const st = E.createInitialState(done);   // done = 진영별 직접 배치 (온라인: 양쪽이 deploy 명령으로 주고받은 것)
   st.actLimits = null;
   E.startTurn(st);
   return { E, st, dice: E.createSeededRng(seed), Online: c.run('Online'), run: c.run };
 }
+
+/** 직접 배치 흉내: 배치 구역이 있는 진영마다 규칙에 맞는 무작위 칸 (ui.js 배치 화면이 만드는 것과 같은 모양) */
+function randomDeploy(scenarioId, rnd) {
+  const c = loadEngine({ quiet: true });
+  c.E.loadScenario(scenarioId);
+  const C = c.run('GAME_CONFIG'), canAt = c.run('canDeployAt'), N = c.run('N');
+  const done = {};
+  for (const side of C.ROUND_ORDER) {
+    if (!C.DEPLOY_ZONES[side] || !C.DEPLOYMENT[side].length) continue;
+    const used = new Set(), cells = [];
+    for (const d of C.DEPLOYMENT[side]) {
+      const opts = [];
+      for (let r = 0; r < N; r++) for (let q = 0; q < N; q++) if (canAt(side, d.type, r, q) && !used.has(r * N + q)) opts.push({ r, c: q });
+      const p = opts[Math.floor(rnd() * opts.length)];
+      used.add(p.r * N + p.c); cells.push(p);
+    }
+    done[side] = cells;
+  }
+  return done;
+}
+const Online0 = () => loadEngine({ quiet: true }).run('Online');
+const viaWire = (o) => JSON.parse(JSON.stringify(o));   // 네트워크를 지난 것처럼
 
 /** 화면의 내 턴을 흉내냄: 이동 → (공격할 대상이 없으면 자동 대기) → 공격/대기. 한 일을 명령으로 돌려줌 */
 let undone = 0;   // 전체 시험에서 실행 취소가 실제로 일어난 횟수
@@ -74,7 +96,8 @@ function playTurn(me, rnd) {
 
 /** 한 판을 끝까지(또는 maxTurns) 진행. 턴마다 한쪽은 직접 행동, 다른 쪽은 명령으로 따라감 */
 function lockstep(scenarioId, seed, maxTurns = 60) {
-  const A = client(scenarioId, seed), B = client(scenarioId, seed);
+  const done = randomDeploy(scenarioId, rngOf(seed ^ 0xd391));   // 양쪽 직접 배치 (있는 시나리오만)
+  const A = client(scenarioId, seed, viaWire(done)), B = client(scenarioId, seed, viaWire(done));
   const rnd = rngOf(seed ^ 0x5eed);
   assert.equal(JSON.stringify(A.st), JSON.stringify(B.st), '시작 상태가 같아야 함');
   let attacks = 0, turns = 0;
@@ -112,10 +135,11 @@ for (const id of SCENARIOS) {
 
 /** 서버 기록(두 진영의 명령이 섞인 순서)으로 새 판을 다시 만들 수 있는지: 새로고침 복귀 */
 function restoreCheck(scenarioId, seed, maxTurns = 24) {
-  const A = client(scenarioId, seed), B = client(scenarioId, seed);
+  const done = randomDeploy(scenarioId, rngOf(seed ^ 0xd391));
+  const A = client(scenarioId, seed, viaWire(done)), B = client(scenarioId, seed, viaWire(done));
   const rnd = rngOf(seed ^ 0xbeef);
-  const log = [];   // 서버가 보관하는 기록과 같은 모양 (네트워크를 지난 JSON)
-  const fresh = () => client(scenarioId, seed);   // 새로고침한 브라우저: 시작 상태 + 같은 시드의 주사위
+  const log = Object.entries(done).map(([side, cells]) => ({ type: 'deploy', side, cells }));   // 서버가 보관하는 기록과 같은 모양 (네트워크를 지난 JSON). 배치 명령도 기록에 들어 있음
+  const fresh = () => client(scenarioId, seed, Online0().deployDoneFromLog(viaWire(log)));   // 새로고침한 브라우저: 기록의 배치 + 같은 시드의 주사위
   let checks = 0, partialOwn = 0, partialPeer = 0;
   for (let turn = 0; turn < maxTurns && !A.st.winner; turn++) {
     const [mover, follower] = turn % 2 === 0 ? [A, B] : [B, A];
@@ -166,7 +190,7 @@ test('새로고침 복귀: 기록의 지문이 다르면 예외 (어긋난 판�
   const bad = JSON.parse(JSON.stringify(log));
   const sy = bad.find((c) => c.type === 'sync');
   sy.hash = sy.hash === '0'.repeat(16) ? '1'.repeat(16) : '0'.repeat(16);
-  const R = client('skirmish', 99);
+  const R = client('skirmish', 99, Online0().deployDoneFromLog(bad));   // 기록의 배치로 시작 상태를 만들어야 같은 판
   assert.throws(() => R.Online.replay(R.st, bad, R.dice, R.st.turn, R.E.endTurn), /desync/);
 });
 
@@ -241,4 +265,32 @@ test('실행 취소(undo): 이동 뒤 undo 면 상태가 이동 전과 완전히
 
 test('실행 취소가 섞인 판도 양쪽이 같고(락스텝·복귀) 실제로 undo 가 쓰임', () => {
   assert.ok(undone > 0, '시험 중 실행 취소가 한 번도 안 나오면 검사 의미가 없음');
+});
+
+test('내 진영 정하기: 방장은 고른 진영(잘못되면 기본), 손님은 반대편. 배치 기록에서 진영별 칸 복원', () => {
+  for (const id of ['hostomel', 'vuhledar', 'skirmish', 'symmetric']) {
+    const c = loadEngine({ quiet: true }); c.E.loadScenario(id);
+    const O = c.run('Online'), order = c.run('GAME_CONFIG.ROUND_ORDER'), def = c.run('GAME_CONFIG.PLAYER_SIDE');
+    for (const h of order) { assert.equal(O.mySide('host', h), h); assert.notEqual(O.mySide('guest', h), h); assert.ok(order.includes(O.mySide('guest', h))); }
+    assert.equal(O.mySide('host', undefined), def); assert.equal(O.mySide('host', 'zzz'), def);
+    assert.notEqual(O.mySide('guest', undefined), def);
+  }
+  const O = loadEngine({ quiet: true }).run('Online');
+  const log = [{ type: 'start' }, { type: 'deploy', side: 'ua', cells: [{ r: 1, c: 2 }] }, { type: 'move' }, { type: 'deploy', side: 'ru', cells: [{ r: 3, c: 4 }] }, { type: 'deploy', cells: [] }];
+  assert.equal(JSON.stringify(O.deployDoneFromLog(log)), JSON.stringify({ ua: [{ r: 1, c: 2 }], ru: [{ r: 3, c: 4 }] }));
+});
+
+test('직접 배치가 있는 시나리오: 서로 받은 배치로 만든 시작 상태가 양쪽 같고, 배치가 없는 진영은 기본 위치', () => {
+  for (const id of ['hostomel', 'vuhledar', 'skirmish', 'symmetric']) {
+    const done = randomDeploy(id, rngOf(77));
+    const a = client(id, 5, viaWire(done)), b = client(id, 5, viaWire(done));
+    assert.equal(JSON.stringify(a.st), JSON.stringify(b.st), id);
+    const sides = Object.keys(done);
+    assert.ok(sides.length >= 1, `${id}: 직접 배치 구역이 있는 진영이 있어야 함`);
+    const base = client(id, 5);
+    for (const side of a.run('GAME_CONFIG.ROUND_ORDER')) {
+      const pa = a.st.units.filter((u) => u.side === side).map((u) => [u.r, u.c]), pb = base.st.units.filter((u) => u.side === side).map((u) => [u.r, u.c]);
+      if (!sides.includes(side)) assert.equal(JSON.stringify(pa), JSON.stringify(pb), `${id} ${side}: 배치 없는 진영은 기본 위치`);
+    }
+  }
 });

@@ -1,3 +1,12 @@
+# 온라인: 전 시나리오 · 직접 배치 · 방장 진영 선택 (2026-12-09, 규칙·엔진·AI 불변)
+
+- 끝난 것: `SCENARIOS_OK`를 hostomel/vuhledar/skirmish/symmetric으로 확대. 방장이 로비에서 시나리오와 진영을 고름(`S.pick`), `start{seed,scenario,side}`로 전달, 손님은 반대편(`Online.mySide`). 손님은 시작 때 `loadScenario(d.scenario)`.
+- 직접 배치: 각자 자기 진영만 배치 화면(`ui.manualDeploy=true`) → `deploy{side,cells}` 전송 → 상대 배치(`Online.peerDeploy`) 도착을 기다린 뒤 `onlineTryStart`가 `startBattle(done)`. 상대 배치는 시작 전 화면에 안 나옴(안개 유지), 규칙 위반 배치는 `Online.cheat`.
+- 새로고침 복귀: 서버 기록의 `deploy`로 `done`을 복원(`Online.restoredDone`, `deployDoneFromLog`). 배치 중 복귀는 불가(안내 후 메뉴).
+- 서버: `protocol.js` `start.side`(선택), `deploy.side` 필수 추가 → **서버 재빌드·재시작 필요(진행 중 대전 끊김)**.
+- 검증: online-test 17 통과(무작위 직접 배치·복귀 포함), 서버 테스트 20 통과, 로컬 서버+크롬 두 탭으로 우글레다르 방장=러시아 시작·배치·새로고침 복귀 확인. `tools/test.js`·시드 비교는 이번엔 안 돌림(엔진 불변).
+- 알려진 문제: 방장이 로비에서 새로고침하면 선택(시나리오·진영)이 기본값으로 돌아감. 배치 대기 중 새로고침은 복귀 불가.
+
 # PC 패널 접기 · 실행 취소 · 춘천 삭제 (2026-12-08, 규칙·엔진·AI 불변)
 
 - 끝난 것: (1) PC 오른쪽 패널 접기 (2) 직전 이동 실행 취소 (3) 춘천 시나리오 완전 삭제, 기본 시나리오 호스토멜. 화면·테스트용 변경이라 `rulesVersion` 은 그대로(28).

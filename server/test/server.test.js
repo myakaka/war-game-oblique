@@ -77,6 +77,19 @@ test('실행 취소 명령(undo)은 그대로 중계, 여분 필드는 버려짐
   a.ws.close(); b.ws.close();
 });
 
+test('진영 선택(start.side)과 직접 배치(deploy.side + cells): 검증 후 중계, 잘못된 값은 거부', async () => {
+  const { a, b } = await makeRoom();
+  send(a, { t: 'relay', data: { type: 'start', seed: 5, scenario: 'vuhledar', side: 'ru', extra: 1 } });
+  assert.deepEqual((await next(b, 'relay')).data, { type: 'start', seed: 5, scenario: 'vuhledar', side: 'ru' });
+  send(b, { t: 'relay', data: { type: 'deploy', side: 'ua', cells: [{ r: 9, c: 2 }, { r: 10, c: 3 }], evil: 1 } });
+  assert.deepEqual((await next(a, 'relay')).data, { type: 'deploy', side: 'ua', cells: [{ r: 9, c: 2 }, { r: 10, c: 3 }] });
+  const n0 = a.msgs.length;
+  for (const data of [{ type: 'deploy', cells: [{ r: 1, c: 1 }] }, { type: 'deploy', side: 'bad side!', cells: [] }, { type: 'deploy', side: 'ua', cells: [{ r: -1, c: 0 }] }, { type: 'start', seed: 5, scenario: 'vuhledar', side: 'x;y' }]) send(b, { t: 'relay', data });
+  await wait(150);
+  assert.equal(a.msgs.filter((m) => m.t === 'relay').length, a.msgs.slice(0, n0).filter((m) => m.t === 'relay').length, '잘못된 배치·진영은 중계되지 않음');
+  a.ws.close(); b.ws.close();
+});
+
 test('세 번째 입장은 거부, 없는 코드와 구분되지 않음', async () => {
   const { a, b, created } = await makeRoom();
   const c = await client(); send(c, { t: 'join', code: created.code, rulesVersion: 'v1' });

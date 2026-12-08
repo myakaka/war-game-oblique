@@ -43,14 +43,15 @@ const CMDS = {
   start: (d) => {
     if (!isInt(d.seed, 0, 0xffffffff) || !isStr(d.scenario, 32, SAFE_NAME)) return null;
     const out = { seed: d.seed, scenario: d.scenario };
+    if (d.side !== undefined) { if (!isStr(d.side, 12, ID_RE)) return null; out.side = d.side; }   // 방장이 고른 진영 (손님은 반대편)
     if (d.act !== undefined) { const a = actLimits(d.act); if (a === undefined) return null; out.act = a; }
     if (d.fire !== undefined) { const f = fireOv(d.fire); if (!f) return null; out.fire = f; }
     return out;
   },
   deploy: (d) => {   // 배치 확정: 칸 좌표 목록
-    if (!Array.isArray(d.cells) || d.cells.length > 80) return null;
+    if (!Array.isArray(d.cells) || d.cells.length > 80 || !isStr(d.side, 12, ID_RE)) return null;   // side = 보낸 사람의 진영 (새로고침 복귀 때 누구 배치인지 알기 위해)
     const cells = d.cells.map(pos);
-    return cells.every(Boolean) ? { cells } : null;
+    return cells.every(Boolean) ? { side: d.side, cells } : null;
   },
   move: (d) => { const dest = pos(d.dest); return isStr(d.id, 12, ID_RE) && dest ? { id: d.id, dest } : null; },
   attack: (d) => { const target = pos(d.target); return isStr(d.id, 12, ID_RE) && target ? { id: d.id, target } : null; },

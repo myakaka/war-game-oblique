@@ -9,7 +9,7 @@
    - 첫 범위: 고정 배치 시나리오(배치 단계 없음). 직접 배치(deploy)·실시간 재생은 다음 범위.
    ===================================================================== */
 const Online = (() => {
-  const SCENARIOS_OK = ['skirmish', 'vuhledar'];   // 온라인으로 열어 둔 시나리오 (고정 배치). 방 만들기는 지금 고른 시나리오가 여기에 있으면 그것, 없으면 첫 번째
+  const SCENARIOS_OK = ['hostomel', 'vuhledar', 'skirmish', 'symmetric'];   // 온라인으로 열어 둔 시나리오 (내 지도 같은 임시 시나리오는 제외). 새 시나리오를 열려면 여기에 추가. 방장이 로비에서 고름
   const rulesVersion = () => String(GAME_CONFIG.RULES_VERSION);
 
   /* ---------- 순수 로직 (Node 에서도 테스트) ---------- */
@@ -109,6 +109,19 @@ const Online = (() => {
     if (!chunk.length) return [];
     if (st.turn === mySide) { applyTurn(st, body(chunk), rng); return []; }
     return chunk;
+  }
+
+  /** 내 진영: 방장은 자기가 고른 진영(없거나 잘못되면 시나리오 기본 플레이어 진영), 손님은 반대편 */
+  function mySide(role, hostSide) {
+    const order = GAME_CONFIG.ROUND_ORDER;
+    const h = order.includes(hostSide) ? hostSide : GAME_CONFIG.PLAYER_SIDE;
+    return role === 'host' ? h : order.find((s) => s !== h);
+  }
+  /** 서버 기록(또는 받은 명령)에서 진영별 직접 배치 칸을 뽑음: { 진영: [{r,c}...] } (같은 진영이 여러 번이면 마지막 것) */
+  function deployDoneFromLog(cmds) {
+    const out = {};
+    for (const c of cmds) if (c && c.type === 'deploy' && typeof c.side === 'string' && Array.isArray(c.cells)) out[c.side] = c.cells.map((p) => ({ r: p.r, c: p.c }));
+    return out;
   }
 
   /** 가진 명령 목록에서 상태 지문(sync)을 뽑음. 없으면 null */
@@ -254,7 +267,12 @@ const Online = (() => {
   function onCmd(d) {
     if (S.phase === 'lobby' && d.type === 'start' && S.role === 'guest') { beginGame(d); return; }
     if (S.phase !== 'playing') return;
-    if (d.type === 'text' || d.type === 'start' || d.type === 'deploy') return;
+    if (d.type === 'deploy') {   // 상대의 직접 배치: 판을 만들 때 쓰려고 기억만 함 (화면에 보여 주지 않음)
+      S.peerDeploy = { side: d.side, cells: d.cells };
+      if (env.peerDeployed) env.peerDeployed();
+      return;
+    }
+    if (d.type === 'text' || d.type === 'start') return;
     inbox.push(d);
     pump();
   }
@@ -263,9 +281,12 @@ const Online = (() => {
     S.phase = 'playing';
     S.rng = createSeededRng(d.seed);
     S.scenario = d.scenario;
+    S.hostSide = d.side;
+    S.peerDeploy = null;
     inbox = [];
     lobby.close();
-    env.startGame({ role: S.role, seed: d.seed, act: d.act === undefined ? null : d.act, fire: d.fire });
+    env.loadScenario(d.scenario);   // 손님은 방장이 고른 시나리오로 맞춤
+    env.startGame({ role: S.role, seed: d.seed, side: d.side, act: d.act === undefined ? null : d.act, fire: d.fire });
   }
 
   /** nextTurn 대기 중이면 상대가 턴을 끝냈는지 보고 적용 */
@@ -289,6 +310,25 @@ const Online = (() => {
   API.active = () => !!S && S.phase === 'playing';
   /** 주사위 스트림: 온라인이면 공유 시드 스트림, 아니면 Math.random (기존 동작) */
   API.dice = () => (S && S.phase === 'playing' && S.rng ? S.rng : Math.random);
+
+  /** 직접 배치: 내 진영의 칸을 상대에게 보냄 (양쪽이 같은 시작 상태를 만들려면 서로의 배치가 필요) */
+  API.sendDeploy = (side, cells) => {
+    if (!API.active()) return;
+    sendCmd({ type: 'deploy', side, cells: cells.map((p) => ({ r: p.r, c: p.c })) });
+  };
+  /** 상대가 보낸 배치 { side, cells } 또는 null */
+  API.peerDeploy = () => (S && S.peerDeploy) || null;
+  /** 새로고침 복귀: 서버 기록에 있던 진영별 배치 */
+  API.restoredDone = () => (S && S.restoredDone) || {};
+  API.mySide = mySide;
+  API.cheat = () => fatal(env.t('online.cheat'));
+  API.abort = (key) => restoreFail(key);
+  /** 상대 배치를 기다리는 동안의 안내 창 (나가기 가능) */
+  API.waitPeerDeploy = () => {
+    const T = env.t, E = env.esc;
+    env.showOverlay(`<div class="start-card menu-card"><p class="hint" role="status">${E(T('online.waitDeploy'))}</p><div class="btn-row"><button class="link back" id="on-wait-leave">${E(T('online.leave'))}</button></div></div>`, null, 'start');
+    env.$('#on-wait-leave').onclick = () => { API.leave(); env.toMenu(); };
+  };
 
   /** 내 행동 뒤 호출: 명령을 상대에게 보냄. 이동 뒤 자동 대기(화면 로직)가 걸렸으면 finish 도 함께 보냄 */
   API.local = (kind, st, a) => {
@@ -371,8 +411,10 @@ const Online = (() => {
     if (!SCENARIOS_OK.includes(start.scenario)) { restoreFail('online.err.scenario'); return; }
     S.phase = 'playing'; S.rng = createSeededRng(start.seed); S.scenario = start.scenario; inbox = [];
     S.pendingReplay = cmds.slice(si + 1);
+    S.restoredDone = deployDoneFromLog(cmds);
+    S.hostSide = start.side;
     env.loadScenario(start.scenario);
-    env.startGame({ role: S.role, seed: start.seed, act: start.act === undefined ? null : start.act, fire: start.fire, restored: true });
+    env.startGame({ role: S.role, seed: start.seed, side: start.side, act: start.act === undefined ? null : start.act, fire: start.fire, restored: true });
     if (!S) return;
     if (S.peer === 'gone') { fatal(env.t('online.peerGone')); return; }
     const note = env.t('online.restoredNote');
@@ -412,15 +454,19 @@ const Online = (() => {
             <button id="on-join"${ok ? '' : ' disabled'}>${E(T('online.join'))}</button></div>`;
       } else if (lobby.view === 'host') {
         const there = S && S.peer === 'present';
-        body = `<p class="hint">${E(T('online.scenarioLine', { name: env.scenarioName() }))}</p>
+        if (!S.pick) S.pick = { scenario: SCENARIOS_OK.includes(GAME_CONFIG.SCENARIO_ID) ? GAME_CONFIG.SCENARIO_ID : SCENARIOS_OK[0], side: GAME_CONFIG.PLAYER_SIDE };
+        const pk = S.pick;
+        const scenOpts = SCENARIOS_OK.map((id) => `<option value="${id}"${id === pk.scenario ? ' selected' : ''}>${E(env.scenarioNameOf(id))}</option>`).join('');
+        const sideBtns = env.sideList().map((s) => `<button type="button" data-side="${s.id}" class="${s.id === pk.side ? 'primary' : ''}" aria-pressed="${s.id === pk.side}">${E(s.name)} · ${E(T('online.role.' + s.role))}</button>`).join('');
+        body = `<div class="set-row" style="margin:6px 0"><label for="on-scen" class="set-lbl">${E(T('online.pickScenario'))}</label><select id="on-scen" aria-label="${E(T('online.pickScenario'))}">${scenOpts}</select></div>
+          <div style="margin:6px 0"><div class="hint" style="margin:0 0 4px">${E(T('online.pickSide'))}</div><div class="btn-row" role="group" aria-label="${E(T('online.pickSide'))}">${sideBtns}</div></div>
           <p class="hint">${E(T(there ? 'online.peerJoined' : 'online.waitPeer'))}</p>
           <div style="text-align:center;margin:12px 0"><div class="hint" style="margin:0">${E(T('online.yourCode'))}</div>
             <output id="on-mycode" style="display:block;font:700 26px ui-monospace,monospace;letter-spacing:3px;color:#ffd166;user-select:all" aria-live="polite">${E(fmtCode(S && S.code))}</output></div>
           <p class="hint">${E(T('online.hostNote'))}</p>
           <div class="btn-row"><button class="primary" id="on-start"${there ? '' : ' disabled'}>${E(T('online.start'))}</button></div>`;
       } else {
-        body = `<p class="hint">${E(T('online.scenarioLine', { name: env.scenarioName() }))}</p>
-          <p class="hint" role="status">${E(T('online.waitHost'))}</p>`;
+        body = `<p class="hint" role="status">${E(T('online.waitHost'))}</p>`;   // 시나리오와 진영은 방장이 시작할 때 정함
       }
       env.showOverlay(`<div class="start-card menu-card"><div class="menu-head"><h1 class="start-title">${E(T('online.title'))}</h1></div>
         ${body}
@@ -431,6 +477,8 @@ const Online = (() => {
       if ($('#on-join')) $('#on-join').onclick = () => doJoin($('#on-code').value);
       if ($('#on-code')) $('#on-code').onkeydown = (e) => { if (e.key === 'Enter') doJoin(e.target.value); };
       if ($('#on-start')) $('#on-start').onclick = () => doStart();
+      if ($('#on-scen')) $('#on-scen').onchange = (e) => { env.loadScenario(e.target.value); S.pick = { scenario: e.target.value, side: GAME_CONFIG.PLAYER_SIDE }; draw('#on-scen'); };   // 시나리오를 바꾸면 진영은 그 시나리오의 기본값으로
+      for (const b of document.querySelectorAll('[data-side]')) b.onclick = () => { S.pick.side = b.dataset.side; draw('[data-side="' + b.dataset.side + '"]'); };
       const f = focus && $(focus);
       (f || $('#on-code') || $('#on-start') || $('#on-back')).focus();
     }
@@ -441,8 +489,10 @@ const Online = (() => {
     inbox = []; retry = 0;
   }
   function doCreate() {
-    env.loadScenario(SCENARIOS_OK.includes(GAME_CONFIG.SCENARIO_ID) ? GAME_CONFIG.SCENARIO_ID : SCENARIOS_OK[0]);
+    const cur = SCENARIOS_OK.includes(GAME_CONFIG.SCENARIO_ID) ? GAME_CONFIG.SCENARIO_ID : SCENARIOS_OK[0];
+    env.loadScenario(cur);
     teardown(); newSession('host'); lobby.err = null;
+    S.pick = { scenario: cur, side: GAME_CONFIG.PLAYER_SIDE };   // 방장이 로비에서 바꿀 수 있음
     connect(() => sendRaw({ t: 'create', rulesVersion: rulesVersion(), scenario: GAME_CONFIG.SCENARIO_ID }));
   }
   function doJoin(raw) {
@@ -455,12 +505,13 @@ const Online = (() => {
     if (!S || S.role !== 'host' || S.peer !== 'present') return;
     const seed = (typeof crypto !== 'undefined' && crypto.getRandomValues ? crypto.getRandomValues(new Uint32Array(1))[0] : Math.floor(Math.random() * 0x100000000)) >>> 0;
     const set = env.hostSettings();
-    const msg = { type: 'start', seed, scenario: GAME_CONFIG.SCENARIO_ID, act: set.act };
+    const pk = S.pick || { scenario: GAME_CONFIG.SCENARIO_ID, side: GAME_CONFIG.PLAYER_SIDE };
+    const msg = { type: 'start', seed, scenario: pk.scenario, side: pk.side, act: set.act };
     if (set.fire) msg.fire = set.fire;
     sendCmd(msg);
     beginGame(msg);
   }
 
-  if (typeof module !== 'undefined' && module.exports) { module.exports.Online = { stateHash, applyTurn, syncOf, replay }; }
-  return Object.assign(API, { stateHash, applyTurn, syncOf, replay });
+  if (typeof module !== 'undefined' && module.exports) { module.exports.Online = { stateHash, applyTurn, syncOf, replay, mySide, deployDoneFromLog }; }
+  return Object.assign(API, { stateHash, applyTurn, syncOf, replay, deployDoneFromLog });
 })();
